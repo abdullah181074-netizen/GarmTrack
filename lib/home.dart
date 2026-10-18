@@ -30,6 +30,88 @@ class HomeScreenState extends State<Home> {
 
   //Banner State Management with large initial page for infinite smooth looping
 
+  late final PageController = pageController;
+  int currentBannerIndex = 0;
+  Timer? autoSlideTimer;
+
+  //large multiplier to simulate infinite scrolling for both direction
+
+  static const int infiniteMultiplier = 100000;
+
+
+  //initially a build-in image for dynamic sliding
+
+  List<String> bannerImages = [
+    'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=80',
+    'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=800&q=80',
+    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80',
+  ];
+
+
+  @override
+  void initState(){
+    super.initState();
+
+    final initialPage = (infiniteMultiplier ~/ 2)* bannerImages.length;  //can't understand the ~/ 2
+
+    pageController = PageController(initialPage: initialPage);
+
+    currentBannerIndex = 0;
+
+    startAutoSlideTimer();
+  }
+
+
+  @override
+  void dispose(){
+    autoSlideTimer ?.cancel();
+    pageController.dispose();
+    super.dispose();
+  }
+
+
+  void startAutoSlideTImer(){
+    autoSlideTimer?.cancel();
+
+    if(bannerImages.length <= 1)
+      return;
+
+    autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (timer){
+
+      if(!mounted)
+        return;
+
+      if(pageController.hasClients && bannerImages.isNotEmpty){
+
+        final nextpage = pageController.page!.round() +1 //can't understand this line
+        pageController.animateToPage(
+          nextpage,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+
+
+  //pick image from gallery
+  Future<void> pickImageFromGallery(StateSetter setModalState) async{
+
+    final ImagePicker picker = ImagePicker();
+    final XFile ? image = await picker.pickImage(source: ImageSource.gallery);
+
+    if(image != null){
+      setModalState((){
+        bannerImages.add(image.path);
+      });
+
+      setState(() {
+        startAutoSlideTImer();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -209,6 +291,131 @@ class HomeScreenState extends State<Home> {
       ),
     );
   }
+
+
+
+
+  Widget buildImageSlider(){
+    return Container(
+      height: 160,
+
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          children: [
+            PageView.builder(
+
+                controller: pageController,
+
+                itemCount: bannerImages.isNotEmpty? bannerImages.length * infiniteMultiplier: 0,
+
+                onPageChanged: (index){
+                  setState(() {
+                    currentBannerIndex = index % bannerImages.length;
+                  });
+                },
+
+
+                itemBuilder: (context , index){
+
+                  final actualIndex = index % bannerImages.length;
+                  final imagePath = bannerImages[actualIndex]
+                  bool isNetwork = imagePath.startsWith('http');
+
+
+                  return isNetwork
+                      ? Image.network(
+                    imagePath,
+                    fit: BoxFit.cover,
+
+                    width: double.infinity,
+
+                    errorBuilder: (context , error, stackTrace) => buildErrorPlaceholder(),
+                  )
+                      : Image.file(
+                    File(imagePath),
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+
+                    errorBuilder: (context, error, stackTrace) => buildErrorPlaceholder(),
+                  );
+                },
+            ),
+
+
+            //top right settings button
+
+            Positioned(
+
+                top: 10,
+                right: 10,
+
+                child: Material(
+                  color: Colors.black.withOpacity(0.4),
+                  borderRadius: BorderRadius.circular(20),
+
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: showBannerSettingsBottomSheet,
+                    child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+
+                      child: Icon(Icons.settings, color: Colors.white, size: 18),
+                    ),
+                  ),
+                ),
+            ),
+
+            //Dot Indicator
+
+            Positioned(
+
+                bottom: 10,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+
+                  children: List.generate(
+                      bannerImages.length,
+                      (index) => Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+
+                        width: currentBannerIndex == index ? 16: 6,
+
+                        height: 6,
+
+                        decoration: BoxDecoration(
+                          color: currentBannerIndex == index ? Colors.white : Colors.white.withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                  ),
+                ),
+            ),
+
+          ],
+        ) ,
+      ),
+
+    );
+  }
+
+
+
+
 
 
 

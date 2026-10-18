@@ -30,7 +30,7 @@ class HomeScreenState extends State<Home> {
 
   //Banner State Management with large initial page for infinite smooth looping
 
-  late final PageController = pageController;
+  late final PageController pageController;
   int currentBannerIndex = 0;
   Timer? autoSlideTimer;
 
@@ -58,7 +58,7 @@ class HomeScreenState extends State<Home> {
 
     currentBannerIndex = 0;
 
-    startAutoSlideTimer();
+    startAutoSlideTImer();
   }
 
 
@@ -83,7 +83,7 @@ class HomeScreenState extends State<Home> {
 
       if(pageController.hasClients && bannerImages.isNotEmpty){
 
-        final nextpage = pageController.page!.round() +1 //can't understand this line
+        final nextpage = pageController.page!.round() +1;//can't understand this line
         pageController.animateToPage(
           nextpage,
           duration: const Duration(milliseconds: 400),
@@ -282,7 +282,12 @@ class HomeScreenState extends State<Home> {
                     )
 
                   ],
-                )
+                ),
+
+                const SizedBox(height: 25),
+
+                if(bannerImages.isNotEmpty)
+                  buildImageSlider(),
 
               ],
             ),
@@ -331,7 +336,7 @@ class HomeScreenState extends State<Home> {
                 itemBuilder: (context , index){
 
                   final actualIndex = index % bannerImages.length;
-                  final imagePath = bannerImages[actualIndex]
+                  final imagePath = bannerImages[actualIndex];
                   bool isNetwork = imagePath.startsWith('http');
 
 
@@ -368,7 +373,7 @@ class HomeScreenState extends State<Home> {
 
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: showBannerSettingsBottomSheet,
+                    onTap: showBannersettingsBottomSheet,
                     child: const Padding(
                         padding: EdgeInsets.all(6.0),
 
@@ -427,6 +432,196 @@ class HomeScreenState extends State<Home> {
 
 
 
+  //bottom sheet for customizing banner images
+
+  void showBannersettingsBottomSheet(){
+
+    final TextEditingController urlController = TextEditingController();
+
+    showModalBottomSheet(
+        context: context,
+
+        isScrollControlled: true,
+
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (ctx){
+          return StatefulBuilder(
+              builder: (context , setModalState){
+                return Padding(
+                    padding: EdgeInsets.only(
+                      top: 20,
+                      left: 20,
+                      right: 20,
+                      bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                    ),
+
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      const Text(
+                        "Customize Banner Images",
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 180),
+                          child: ListView.builder(
+
+                              shrinkWrap: true,
+
+                              itemCount: bannerImages.length,
+                              itemBuilder: (context , index){
+
+                                final path = bannerImages[index];
+
+                                bool isNet = path.startsWith('http');
+
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+
+                                  leading: ClipRRect(
+
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: isNet
+                                        ? Image.network(path , width: 50, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___)=> const Icon(Icons.error))
+                                        : Image.file(File(path), width: 50, height: 40, fit: BoxFit.cover),
+                                  ),
+
+                                  title: Text(
+                                    "Slide ${index + 1}",
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+
+                                  subtitle: Text(
+                                    path,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+
+                                  trailing: IconButton(
+
+                                      onPressed: (){
+                                        setModalState((){
+                                          bannerImages.removeAt(index);
+                                        });
+
+                                        setState(() {
+                                          if(currentBannerIndex >= bannerImages.length && bannerImages.isNotEmpty){
+                                            currentBannerIndex = bannerImages.length - 1;
+                                          }
+                                        });
+
+                                        startAutoSlideTImer();
+                                      },
+
+                                      icon: const Icon(Icons.delete, color: Colors.grey),
+                                  ),
+                                );
+                              },
+                          ),
+                      ),
+
+
+                      const SizedBox(height: 15),
+
+                      SizedBox(
+                        width: double.infinity,
+
+                        height: 45,
+
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFF15966A)),
+
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+
+                          onPressed: ()=> pickImageFromGallery(setModalState),
+                          icon: const Icon(Icons.photo_library, color: Color(0xFF15966A)),
+                          label: const Text(
+                            "Upload Image from Gallery",
+                            style: TextStyle(color: Color(0xFF15966A), fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+
+
+                      const SizedBox(height: 12),
+                      const Center(child: Text("OR" , style: TextStyle(color: Colors.grey, fontSize: 12))),
+
+                      const SizedBox(height: 12),
+
+
+                      TextField(
+                        controller: urlController,
+                        decoration: InputDecoration(
+                          labelText: "Paste Image URL",
+                          hintText: "https://example.com/image.jpg",
+
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        ),
+                      ),
+
+
+                      const SizedBox(height: 10),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 45,
+
+                        child: ElevatedButton(
+
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF15966A),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+
+                            onPressed: (){
+                              if(urlController.text.trim().isNotEmpty){
+
+                                setModalState((){
+                                  bannerImages.add(urlController.text.trim());
+                                  urlController.clear();
+                                });
+
+                                setState(() {});
+
+                                startAutoSlideTImer();
+
+                              }
+                            } ,
+                            child: const Text(
+                              "Add from URL",
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            ),
+                        ),
+                      ),
+
+                    ],
+                  ),
+                );
+              },
+          );
+        },
+    );
+  }
 
 
 

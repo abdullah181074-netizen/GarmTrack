@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'new_order.dart';
 import 'home.dart';
@@ -5,41 +6,31 @@ import 'workers.dart';
 import 'inventory.dart';
 import 'cost_calculator.dart';
 
-class Dashboard extends StatefulWidget{
-
+class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
 
-
   @override
-
-  State <Dashboard> createState() => _DashboardState();
+  State<Dashboard> createState() => _DashboardState();
 }
 
-
-
-class _DashboardState extends State<Dashboard>{
-
-  
+class _DashboardState extends State<Dashboard> {
   int selectedIndex = 0;
+  bool isExpanded = false; // Controls See More / See Less toggle
 
-  final SaveDetails detailsobject = SaveDetails(status : 'Not save');
-  
-  
+  final SaveDetails detailsobject = SaveDetails(status: 'Not save');
+
   late final List<Widget> screens;
-  
-  
+
   @override
-  
-  void initState(){
+  void initState() {
     super.initState();
-    
+
     screens = [
       const Home(),
       Order(saveDetails: detailsobject),
       WorkerScreen(adminGarmentsName: 'Al Selim Garments'),
       const InventoryScreen(),
       PrductCostListScreen(),
-
     ];
   }
 
@@ -51,22 +42,21 @@ class _DashboardState extends State<Dashboard>{
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Circular icon with temporary ripple effect
           Material(
             color: isSelected
                 ? const Color(0xFFDDF5E8)
-                : const Color(0xFFF0FAF5),
+                : Colors.transparent,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               customBorder: const CircleBorder(),
               splashColor: const Color(0xFF15966A).withOpacity(0.25),
               highlightColor: const Color(0xFF15966A).withOpacity(0.12),
-
               onTap: () {
-                if (index <= screens.length) {
+                if (index < screens.length) {
                   setState(() {
                     selectedIndex = index;
+                    isExpanded = false;
                   });
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -78,13 +68,12 @@ class _DashboardState extends State<Dashboard>{
                   );
                 }
               },
-
               child: SizedBox(
-                width: 48,
-                height: 48,
+                width: 44,
+                height: 44,
                 child: Icon(
                   icon,
-                  size: 24,
+                  size: 22,
                   color: isSelected
                       ? const Color(0xFF15966A)
                       : const Color(0xFF43A982),
@@ -92,16 +81,14 @@ class _DashboardState extends State<Dashboard>{
               ),
             ),
           ),
-
-          const SizedBox(height: 5),
-
-          // Label stays unchanged
+          const SizedBox(height: 2),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 11,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               color: isSelected
                   ? const Color(0xFF15966A)
                   : Colors.black87,
@@ -112,110 +99,153 @@ class _DashboardState extends State<Dashboard>{
     );
   }
 
-
-
   @override
-  Widget build(BuildContext context){
-
+  Widget build(BuildContext context) {
     return Scaffold(
-
       backgroundColor: Colors.white,
 
+      // CRITICAL: Extends body behind the bottom nav bar so content shows through the blur
+      extendBody: true,
+
       appBar: AppBar(
-
-        //leading baki..
-
-        backgroundColor: Color(0xFF15966A),
+        backgroundColor: const Color(0xFF15966A),
         elevation: 0,
         centerTitle: true,
-
-
-        leading: selectedIndex != 0 ? IconButton(
-
-            icon: const Icon(Icons.arrow_back,
-              color: Colors.black),
-
-            onPressed: () {
-              setState(() {
-                selectedIndex = 0;
-              });
-            },
-        ) : null ,
-
+        leading: selectedIndex != 0
+            ? IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            setState(() {
+              selectedIndex = 0;
+            });
+          },
+        )
+            : null,
         title: Text(
-          selectedIndex == 0 ? 'Home Screen'
-              : selectedIndex == 1 ? 'Add Product Details'
-                  :selectedIndex == 2 ? 'Workers Details'
-                      :selectedIndex == 3 ? 'Stock' : 'Product Costing List',
-
-
-          style: TextStyle(
+          selectedIndex == 0
+              ? 'Home Screen'
+              : selectedIndex == 1
+              ? 'Add Product Details'
+              : selectedIndex == 2
+              ? 'Workers Details'
+              : selectedIndex == 3
+              ? 'Stock'
+              : 'Product Costing List',
+          style: const TextStyle(
             color: Colors.white,
-            fontSize: 25,
+            fontSize: 22,
             fontWeight: FontWeight.bold,
           ),
         ),
-
       ),
-      
-      
+
       body: screens[selectedIndex],
 
-
-
-
-
-      bottomNavigationBar: selectedIndex == 0 ?Container(
-        height: 200,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 8,
-        ),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            top: BorderSide(color: Colors.transparent),
-          ),
-        ),
-
-
-        child: Column(
-
-          children: [
-
-            Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _navItem(Icons.home, 'Home', 0),
-                    _navItem(Icons.add_circle, 'Add details', 1),
-                    _navItem(Icons.person, 'Workers', 2),
-                    _navItem(Icons.inventory_2, 'Inventory', 3),
-                  ],
+      // Floating Frosted Glass Bottom Navigation Bar
+      bottomNavigationBar: selectedIndex == 0
+          ? Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), // Floating look like bKash
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), // High blur effect
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.10), // Semi-transparent glass tint
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.4),
+                  width: 1.2,
                 ),
-            ),
-
-
-            const SizedBox(height: 5),
-
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _navItem(Icons.monetization_on, 'Cost', 4),
-                  _navItem(Icons.factory,'Production', 5),
-                  _navItem(Icons.person_add_alt_1, 'Add Customer', 6),
-                  _navItem(Icons.settings, 'Settings', 7),
+                  // Toggle Button ("See More" / "See Less")
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        isExpanded = !isExpanded;
+                      });
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF15966A).withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            isExpanded ? 'See Less' : 'See More',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF15966A),
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(
+                            isExpanded
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down,
+                            size: 14,
+                            color: const Color(0xFF15966A),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+
+                  // First Row (Always Visible)
+                  SizedBox(
+                    height: 64,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _navItem(Icons.home, 'Home', 0),
+                        _navItem(Icons.add_circle, 'Add details', 1),
+                        _navItem(Icons.person, 'Workers', 2),
+                        _navItem(Icons.inventory_2, 'Inventory', 3),
+                      ],
+                    ),
+                  ),
+
+                  // Second Row (Collapsible via See More)
+                  if (isExpanded) ...[
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: 64,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _navItem(Icons.monetization_on, 'Cost', 4),
+                          _navItem(Icons.factory, 'Production', 5),
+                          _navItem(Icons.person_add_alt_1, 'Customer', 6),
+                          _navItem(Icons.settings, 'Settings', 7),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
                 ],
               ),
             ),
-
-            const SizedBox(height: 30),
-
-          ],
+          ),
         ),
       )
-        : null,
+          : null,
     );
   }
 }

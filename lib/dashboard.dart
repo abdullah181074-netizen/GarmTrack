@@ -107,7 +107,9 @@ class _DashboardState extends State<Dashboard> {
       // CRITICAL: Extends body behind the bottom nav bar so content shows through the blur
       extendBody: true,
 
-      appBar: AppBar(
+      appBar: selectedIndex == 0
+        ? null
+      :AppBar(
         backgroundColor: const Color(0xFF15966A),
         elevation: 0,
         centerTitle: true,
@@ -122,9 +124,7 @@ class _DashboardState extends State<Dashboard> {
         )
             : null,
         title: Text(
-          selectedIndex == 0
-              ? 'Home Screen'
-              : selectedIndex == 1
+           selectedIndex == 1
               ? 'Add Product Details'
               : selectedIndex == 2
               ? 'Workers Details'

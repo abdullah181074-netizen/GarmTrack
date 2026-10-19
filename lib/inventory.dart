@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 
 class InventoryItem{
 
@@ -7,6 +8,7 @@ class InventoryItem{
   final String name;
   final String size;
   final String category;
+  final String? imageUrl;
 
   int storeQty;
   int godownQty;
@@ -21,6 +23,7 @@ class InventoryItem{
     required this.storeQty,
     required this.godownQty,
     required this.factoryQtyy,
+    this.imageUrl,
 });
 
   int get totalQty => storeQty + godownQty + factoryQtyy;
@@ -66,7 +69,7 @@ class InventoryScreenState extends State<InventoryScreen>{
   }
 
 
-  void addNewProduct(String name, String size, String category , int store , int godown , int factory){
+  void addNewProduct(String name, String size, String category , int store , int godown , int factory, String? imageUrl){
     setState(() {
       inventoryList.add(
         InventoryItem(
@@ -78,6 +81,7 @@ class InventoryScreenState extends State<InventoryScreen>{
             storeQty: store,
             godownQty: godown,
             factoryQtyy: factory,
+            imageUrl: imageUrl,
         ),
       );
     });
@@ -320,182 +324,227 @@ class InventoryScreenState extends State<InventoryScreen>{
         ],
       ),
 
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
-            children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
 
-              Row(
-
-                children: [
-                  Text(
-                    item.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: Colors.black87,
-                    ),
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-
-                    child: Text(
-                      "Size: ${item.size}",
-                      style: const TextStyle(
-                        color: Colors.black87,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-
-
-              //total badge shown on 'all' tab
-
-              if(selectedSedtion == 'All')
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10 , vertical: 4 ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDDF5E8),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    "Total: ${item.totalQty}",
-                    style: TextStyle(
-                      color: primaryColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-            ],
+            child: item.imageUrl != null && item.imageUrl !.isNotEmpty
+              ?Image.file(
+              File(item.imageUrl!),
+              width: 50,
+              height: 50,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error , stackTrace) => buildImagePlaceholder(),
+            )
+                :buildImagePlaceholder(),
           ),
 
-          const SizedBox(height: 12),
+
+          const SizedBox(width: 12),
 
 
-          if(selectedSedtion == 'All') ...[
-            Row(
-              children: [
-                buildStockBadge("Store" , item.storeQty , primaryColor, const Color(0xFFDDF5E8)),
+          //Right content column
 
-                const SizedBox(width: 8),
+          Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
-                buildStockBadge("Godown" , item.godownQty , primaryColor, const Color(0xFFDDF5E8)),
+                    children: [
 
-                const SizedBox(width: 8),
+                      Row(
 
-                buildStockBadge("Factory" , item.factoryQtyy , primaryColor, const Color(0xFFDDF5E8)),
-              ],
-            ),
+                        children: [
+                          Text(
+                            item.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: Colors.black87,
+                            ),
+                          ),
 
-            const SizedBox(height: 10),
+                          const SizedBox(width: 8),
 
-            InkWell(
-              onTap: ()=> showTransferBottomSheet(context, item, primaryColor, initialFrom : 'Factory'),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
 
-              child: Row(
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
 
-                children: const [
-                  Text(
-                    "Tap to move Stock between locations",
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey,
-                    ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+
+                            child: Text(
+                              "Size: ${item.size}",
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+
+
+                      //total badge shown on 'all' tab
+
+                      if(selectedSedtion == 'All')
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10 , vertical: 4 ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDDF5E8),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            "Total: ${item.totalQty}",
+                            style: TextStyle(
+                              color: primaryColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
 
-                  SizedBox(width: 4),
+                  const SizedBox(height: 10),
 
-                  Icon(Icons.swap_horiz,size: 14, color: Colors.grey),
-                ],
-              ),
-            ),
-          ] else...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
-              children: [
+                  if(selectedSedtion == 'All') ...[
+                    Row(
+                      children: [
+                        buildStockBadge("Store" , item.storeQty , primaryColor, const Color(0xFFDDF5E8)),
 
-                Row(
-                  children: [
-                    Icon(
-                      selectedSedtion == 'Store' ? Icons.store
-                          : selectedSedtion == 'Godown' ? Icons.warehouse : Icons.factory,
-                      color: primaryColor,
-                      size: 18,
+                        const SizedBox(width: 8),
+
+                        buildStockBadge("Godown" , item.godownQty , primaryColor, const Color(0xFFDDF5E8)),
+
+                        const SizedBox(width: 8),
+
+                        buildStockBadge("Factory" , item.factoryQtyy , primaryColor, const Color(0xFFDDF5E8)),
+                      ],
                     ),
 
-                    const SizedBox(width: 6),
-                    Text(
-                      "In $selectedSedtion: ",
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
+                    //const SizedBox(height: 10),
 
-                    Text(
-                      "${selectedSedtion == 'Store' ? item.storeQty: selectedSedtion == 'Godown' ? item.godownQty : item.factoryQtyy} pcs",
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                    /*InkWell(
+                      onTap: ()=> showTransferBottomSheet(context, item, primaryColor, initialFrom : 'Factory'),
+
+                      child: Row(
+
+                        children: const [
+                          Text(
+                            "Tap to move Stock between locations",
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey,
+                            ),
+                          ),
+
+                          SizedBox(width: 4),
+
+                          Icon(Icons.swap_horiz,size: 14, color: Colors.grey),
+                        ],
                       ),
                     ),
+
+                     */
+                  ] else...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+                      children: [
+
+                        Row(
+                          children: [
+                            Icon(
+                              selectedSedtion == 'Store' ? Icons.store
+                                  : selectedSedtion == 'Godown' ? Icons.warehouse : Icons.factory,
+                              color: primaryColor,
+                              size: 18,
+                            ),
+
+                            const SizedBox(width: 6),
+                            Text(
+                              "In $selectedSedtion: ",
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+
+                            Text(
+                              "${selectedSedtion == 'Store' ? item.storeQty: selectedSedtion == 'Godown' ? item.godownQty : item.factoryQtyy} pcs",
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+
+
+                        //Move stock button
+
+                        OutlinedButton.icon(
+
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: primaryColor,
+                            side: BorderSide(color: primaryColor.withOpacity(0.4)),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          onPressed: ()=> showTransferBottomSheet(
+                            context,
+                            item,
+                            primaryColor,
+                            initialFrom: selectedSedtion,
+                          ),
+
+                          icon: const Icon(Icons.swap_horiz, size: 14),
+                          label: const Text(
+                            "Move Stock",
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                ),
-
-
-                //Move stock button
-
-                OutlinedButton.icon(
-
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: primaryColor,
-                    side: BorderSide(color: primaryColor.withOpacity(0.4)),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                  ),
-                  onPressed: ()=> showTransferBottomSheet(
-                    context,
-                    item,
-                    primaryColor,
-                    initialFrom: selectedSedtion,
-                  ),
-
-                  icon: const Icon(Icons.swap_horiz, size: 14),
-                  label: const Text(
-                    "Move Stock",
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              )
+          )
         ],
       ),
 
+    );
+  }
+
+
+  Widget buildImagePlaceholder(){
+    return Container(
+      width: 50,
+      height: 50,
+
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: const Icon(Icons.image_outlined, color: Colors.grey, size: 24),
     );
   }
 
@@ -743,91 +792,150 @@ class InventoryScreenState extends State<InventoryScreen>{
     final factoryController = TextEditingController(text: "0");
 
 
+    String? selectedImagePath;
+
     showDialog(
       context: context,
       builder: (ctx) {
-        return AlertDialog(
-          title: const Text("Add New Product"),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
 
-              children: [
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(labelText: "Product Name"),
+        return StatefulBuilder(
+            builder: (context, setDialogState){
+              return AlertDialog(
+                title: const Text("Add New Product"),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+
+                    children: [
+
+                      //Image Picker
+                      GestureDetector(
+                        onTap: () async{
+                          final ImagePicker picker = ImagePicker();
+                          final XFile? image = await picker.pickImage(source: ImageSource.gallery);   //camera theke o neya jabe
+
+                          if(image != null){
+                            setDialogState((){
+                              selectedImagePath = image.path;
+                            });
+                          }
+                        },
+
+                        child: Container(
+                          height: 70,
+
+                          width: double.infinity,
+
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.grey.shade300),
+                          ),
+
+                          child: selectedImagePath !=null
+                            ?ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.file(
+                              File(selectedImagePath!),
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: const [
+                                    Icon(Icons.add_a_photo_outlined, color: Color(0xFF15966A), size: 28),
+                                    SizedBox(height: 4),
+                                    Text(
+                                      "Tap to upload product photo",
+                                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                                    )
+                                  ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      TextField(
+                        controller: nameController,
+                        decoration: const InputDecoration(labelText: "Product Name"),
+                      ),
+
+                      TextField(
+                        controller: sizeController,
+                        decoration: const InputDecoration(labelText: "Size"),
+                      ),
+
+
+                      TextField(
+                        controller: categoryController,
+                        decoration: const InputDecoration(labelText: "Category"),
+                      ),
+
+
+                      TextField(
+                        controller: storeController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: "Store Initial Stock"),
+                      ),
+
+                      TextField(
+                        controller: godownController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: "Godown Initial Stock"),
+                      ),
+
+
+                      TextField(
+                        controller: factoryController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: "Factory Initial Stock"),
+                      ),
+
+
+                    ],
+                  ),
                 ),
 
-                TextField(
-                  controller: sizeController,
-                  decoration: const InputDecoration(labelText: "Size"),
-                ),
+
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text("Cancel"),
+                  ),
 
 
-                TextField(
-                  controller: categoryController,
-                  decoration: const InputDecoration(labelText: "Category"),
-                ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF15966A),
+                    ),
+                    onPressed: () {
+                      if (nameController.text.isNotEmpty) {
+                        addNewProduct(
+                          nameController.text,
+                          sizeController.text,
+                          categoryController.text,
 
+                          int.tryParse(storeController.text) ?? 0,
+                          int.tryParse(godownController.text) ?? 0,
+                          int.tryParse(factoryController.text) ?? 0,
 
-                TextField(
-                  controller: storeController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: "Store Initial Stock"),
-                ),
+                          selectedImagePath,
+                        );
+                        Navigator.pop(ctx);
+                      }
+                    },
 
-                TextField(
-                  controller: godownController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: "Godown Initial Stock"),
-                ),
-
-
-                TextField(
-                  controller: factoryController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: "Factory Initial Stock"),
-                ),
-
-
-              ],
-            ),
-          ),
-
-
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text("Cancel"),
-            ),
-
-
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF15966A),
-              ),
-              onPressed: () {
-                if (nameController.text.isNotEmpty) {
-                  addNewProduct(
-                    nameController.text,
-                    sizeController.text,
-                    categoryController.text,
-
-                    int.tryParse(storeController.text) ?? 0,
-                    int.tryParse(godownController.text) ?? 0,
-                    int.tryParse(factoryController.text) ?? 0,
-                  );
-                  Navigator.pop(ctx);
-                }
-              },
-
-              child: const Text("Save", style: TextStyle(color: Colors.white)),
-            ),
-          ],
+                    child: const Text("Save", style: TextStyle(color: Colors.white)),
+                  ),
+                ],
+              );
+            }
         );
+
       },
     );
   }

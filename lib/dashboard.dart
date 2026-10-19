@@ -27,10 +27,10 @@ class _DashboardState extends State<Dashboard> {
 
     screens = [
       const Home(),
-      Order(saveDetails: detailsobject),
+      PrductCostListScreen(),
       WorkerScreen(adminGarmentsName: 'Al Selim Garments'),
       const InventoryScreen(),
-      PrductCostListScreen(),
+      Order(saveDetails: detailsobject),
     ];
   }
 
@@ -217,7 +217,7 @@ class _DashboardState extends State<Dashboard> {
                         _navItem(Icons.home, 'Home', 0),
                         _navItem(Icons.add_circle, 'Add details', 1),
                         _navItem(Icons.person, 'Workers', 2),
-                        _navItem(Icons.inventory_2, 'Inventory', 3),
+                        _navItem(Icons.inventory_2, 'Stock', 3),
                       ],
                     ),
                   ),

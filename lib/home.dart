@@ -254,6 +254,17 @@ class HomeScreenState extends State<Home> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: const [
+
+                                    /*Text(
+                                      "Welcome Back! 👋 ",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+
+                                     */
+
                                     Text(
                                       "AL-Selim Garments",
                                       style: TextStyle(
@@ -329,32 +340,17 @@ class HomeScreenState extends State<Home> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 1),
 
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
-                      Text(
-                        "Welcome Back! 👋 ",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        "Noman",
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 4),
+                      //SizedBox(height: 4),
                       Text(
                         "Here's your business overview for today.",
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey,
+                          color: Colors.black,
                         ),
                       ),
                     ],

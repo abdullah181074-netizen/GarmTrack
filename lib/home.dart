@@ -1,8 +1,99 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'dart:async';
+import 'dart:math';
 import 'package:image_picker/image_picker.dart';
 
+
+// RANDOMIZED HANGER PATTERN PAINTER (PROFESSIONAL TEXTILE LOOK)
+class HangerPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.14)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    const double spacing = 50.0; // Distance between base pattern points
+
+    for (double y = -20; y < size.height + spacing; y += spacing) {
+      for (double x = -20; x < size.width + spacing; x += spacing) {
+
+        // Deterministic pseudo-random generation based on coordinates (prevents jitter)
+        double seed1 = sin(x * 12.9898 + y * 78.233);
+        double seed2 = cos(x * 45.164 + y * 32.726);
+        double seed3 = sin(x * 85.11 + y * 19.88);
+
+        // Random position offsets (scatters the hangers naturally)
+        double offsetX = seed1 * 18.0;
+        double offsetY = seed2 * 14.0;
+
+        // Random rotation angle (tilts hangers at different angles like printed fabric)
+        double angle = seed3 * 0.6; // Radians (approx -30° to +30°)
+
+        canvas.save();
+        canvas.translate(x + offsetX, y + offsetY);
+        canvas.rotate(angle);
+
+        // Draw individual hanger centered at (0, 0)
+        final path = Path();
+        const double hangerWidth = 30.0;
+        const double hangerHeight = 16.0;
+
+        // Top Hook
+        path.moveTo(0, -hangerHeight / 2);
+        path.quadraticBezierTo(4, -hangerHeight / 2 - 5, 0, -hangerHeight / 2 - 9);
+
+        // Hanger Triangle Body
+        path.moveTo(0, -hangerHeight / 2);
+        path.lineTo(-hangerWidth / 2, hangerHeight / 2);
+        path.lineTo(hangerWidth / 2, hangerHeight / 2);
+        path.close();
+
+        canvas.drawPath(path, paint);
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+// BKASH-STYLE WAVE CLIPPER
+class FabricWaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    var path = Path();
+    path.lineTo(0, size.height - 16);
+
+    var firstControlPoint = Offset(size.width * 0.25, size.height);
+    var firstEndPoint = Offset(size.width * 0.5, size.height - 8);
+    path.quadraticBezierTo(
+      firstControlPoint.dx,
+      firstControlPoint.dy,
+      firstEndPoint.dx,
+      firstEndPoint.dy,
+    );
+
+    var secondControlPoint = Offset(size.width * 0.75, size.height - 16);
+    var secondEndPoint = Offset(size.width, size.height - 6);
+    path.quadraticBezierTo(
+      secondControlPoint.dx,
+      secondControlPoint.dy,
+      secondEndPoint.dx,
+      secondEndPoint.dy,
+    );
+
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
+}
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -93,99 +184,142 @@ class HomeScreenState extends State<Home> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // GREEN TOP HEADER WITH GARMENTS NAME & NOTIFICATION BUTTON
-            Container(
-              width: double.infinity,
-              color: const Color(0xFF15966A),
-              padding: EdgeInsets.only(
-                top: MediaQuery.of(context).padding.top + 20,
-                bottom: 35,
-                left: 20,
-                right: 20,
-              ),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Left Side: White Logo Box & Brand Name
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.store,
-                          color: Color(0xFF15966A),
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
-                            "AL-Selim Garments",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Track Every Stitch',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ],
-                      ),
+            // REDUCED HEIGHT GREEN HEADER WITH HANGER PATTERN TEXTURE
+            ClipPath(
+              clipper: FabricWaveClipper(),
+              child: Container(
+                width: double.infinity,
+                height: 100, // Reduced height here
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Color(0xFF0D6B4A),
+                      Color(0xFF15966A),
+                      Color(0xFF1EBB85),
                     ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-
-                  // Right Side: Translucent White Notification Button
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        print("Notification Button Clicked!");
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Stack(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.notifications_outlined,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                          ),
-                          Positioned(
-                            right: 8,
-                            top: 8,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Colors.amber,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                        ],
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: HangerPatternPainter(),
                       ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      right: -20,
+                      top: -20,
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withOpacity(0.06),
+                        ),
+                      ),
+                    ),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(7),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.12),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.store,
+                                    color: Color(0xFF15966A),
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Text(
+                                      "AL-Selim Garments",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    SizedBox(height: 1),
+                                    Text(
+                                      'Track Every Stitch',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () {
+                                  print("Notification Button Clicked!");
+                                },
+                                borderRadius: BorderRadius.circular(10),
+                                child: Stack(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(7),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: Colors.white.withOpacity(0.3),
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.notifications_outlined,
+                                        color: Colors.white,
+                                        size: 22,
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 7,
+                                      top: 7,
+                                      child: Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: const BoxDecoration(
+                                          color: Colors.amber,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 

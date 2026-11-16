@@ -371,6 +371,7 @@ class HomeScreenState extends State<Home> {
             ),
 
             // MAIN PAGE BODY CONTENT
+            // MAIN PAGE BODY CONTENT
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -378,18 +379,91 @@ class HomeScreenState extends State<Home> {
                 children: [
                   const SizedBox(height: 1),
 
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      //SizedBox(height: 4),
-                      Text(
-                        "Here's your business overview for today.",
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.black,
+                  const Text(
+                    "Here's your business overview for today.",
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.black,
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // Financial ledger Container
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        "Cost Manager",
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const AllLedgerRecordsScreen()),
+                          );
+                        },
+                        child: const Text(
+                          "View All",
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF15966A)),
                         ),
                       ),
                     ],
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const DailyLedgerEntryScreen()),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF15966A).withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF15966A).withValues(alpha: 0.2)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF15966A),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(Icons.account_balance_wallet, color: Colors.white, size: 22),
+                              ),
+                              const SizedBox(width: 14),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    "Daily Cost & Receive Manager",
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    "Tap to manage",
+                                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const Icon(Icons.arrow_forward_ios, size: 16, color: Color(0xFF15966A)),
+                        ],
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: 20),
@@ -759,3 +833,6 @@ class HomeScreenState extends State<Home> {
     );
   }
 }
+
+
+

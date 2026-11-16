@@ -5,6 +5,42 @@ import 'dart:math';
 import 'package:image_picker/image_picker.dart';
 
 
+
+class LedgerEntry{
+  final String id;
+  final String title;
+  final double amount;
+  final String type;    //'cost' or 'recieve'
+
+  LedgerEntry({
+    required this.id,
+    required this.title,
+    required this.amount,
+    required this.type,
+});
+}
+
+
+
+class DailyLedgerRecord{
+  final String date;
+  final List<LedgerEntry> entries;
+
+  DailyLedgerRecord({
+    required this.date,
+    required this.entries,
+});
+}
+
+
+//storage for saved records
+
+List<DailyLedgerRecord> globalLedgerRecords = [];
+
+//un saved items don't disappear after coming back
+
+List<LedgerEntry> sessionEntries = [];
+
 // RANDOMIZED HANGER PATTERN PAINTER (PROFESSIONAL TEXTILE LOOK)
 class HangerPatternPainter extends CustomPainter {
   @override

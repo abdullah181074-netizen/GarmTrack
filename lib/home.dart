@@ -836,3 +836,63 @@ class HomeScreenState extends State<Home> {
 
 
 
+class DailyLedgerEnteryScreen extends StatefulWidget{
+  const DailyLedgerEnteryScreen({super.key});
+
+  @override
+  State<DailyLedgerEnteryScreen> createState()=> DailyLedgerEnteryScreenState();
+}
+
+
+class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
+
+  String selectedType = 'Cost';   //Default
+
+  final TextEditingController titleController = TextEditingController();
+  final TextEditingController  amountController = TextEditingController();
+
+  late final String fixedDateString;
+
+  @override
+
+  void initState(){
+    super.initState();
+    final now = DateTime.now();
+    fixedDateString = "${now.day.toString().padLeft(2,'0')} ${getMonthName(now.month)} ${now.year}";
+  }
+
+  String getMonthName(int month){
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[month-1];
+  }
+
+  void addEntry(){
+    if(titleController.text.trim().isEmpty || amountController.text.trim().isEmpty)
+      return;
+
+    final amount = double.tryParse(amountController.text.trim()) ?? 0.0;
+
+    setState(() {
+      sessionEntries.add(
+        LedgerEntry(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          title: titleController.text.trim(),
+          amount : amount,
+          type: selectedType,
+        ),
+      );
+
+      titleController.clear();
+      amountController.clear();
+    });
+  }
+
+
+  void removeEntry(String id){
+    setState(() {
+      sessionEntries.removeWhere((item)=> item.id == id);
+    });
+  }
+
+
+}

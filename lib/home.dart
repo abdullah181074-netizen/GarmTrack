@@ -895,4 +895,170 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
   }
 
 
+  void editEntryDialog(LedgerEntry entry){
+    final editTitleController = TextEditingController();
+    final editAmountController = TextEditingController();
+
+
+    showDialog(
+        context: context,
+        builder: (ctx){
+          return AlertDialog(
+            title: const Text("Edit Entry"),
+
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+
+              children: [
+                TextField(
+                  controller: editTitleController,
+                  decoration: const InputDecoration(labelText: "Item Name"),
+                ),
+
+                const SizedBox(height: 10),
+                 TextField(
+                   controller: editAmountController,
+                   keyboardType: TextInputType.number,
+                   decoration: const InputDecoration(labelText: "Amount (৳)"),
+                 ),
+              ],
+            ),
+
+            actions: [
+              TextButton(
+              onPressed: ()=> Navigator.pop(ctx),
+                  child: const Text("Cancel"),
+              ),
+
+              ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF15966A)),
+                  onPressed: (){
+                    final newTitle = editTitleController.text.trim();
+                    final newAmount = double.tryParse(editAmountController.text.trim()) ?? entry.amount;
+
+                    if(newTitle.isNotEmpty){
+                      setState(() {
+                        final index = sessionEntries.indexWhere((item) => item.id == entry.id);
+
+                        if(index >= 0){
+                          sessionEntries[index] = LedgerEntry(
+                              id: entry.id,
+                              title: newTitle,
+                              amount: newAmount,
+                              type: entry.type,
+                          );
+                        }
+                      });
+
+                      Navigator.pop(ctx);
+                    }
+                  },
+                  child: const Text("Update" , style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          );
+        },
+    );
+  }
+
+
+  double get totalCostAmount{
+    return sessionEntries.where((e) => e.type == 'Cost').fold(0.0, (sum, item) => sum + item.amount);
+  }
+
+
+  double get totalReceiveAmount{
+    return sessionEntries.where((e) => e.type == 'Receive').fold(0.0, (sum, item) => sum + item.amount);
+  }
+
+
+  void saveLedgerRecord(){
+    if(sessionEntries.isEmpty){
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please add at least one item before Saving!")),
+      );
+
+      return;
+    }
+
+    final existingIndex = globalLedgerRecords.indexWhere((r) => r.date == fixedDateString);
+
+    if(existingIndex >= 0){
+      globalLedgerRecords[existingIndex].entries.addAll(List.from(sessionEntries));
+    }
+
+    else{
+      globalLedgerRecords.add(
+        DailyLedgerRecord(
+            date: fixedDateString,
+            entries: List.from(sessionEntries),
+        ),
+      );
+    }
+
+    //latest date stays on Top
+    globalLedgerRecords.sort((a,b) => b.date.compareTo(a.date));
+
+    sessionEntries.clear();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Saved Successfully"),backgroundColor: Color(0xFF15966A)),
+    );
+
+    Navigator.pop(context);
+  }
+
+
+  @override
+  Widget build(BuildContext context){
+    const primaryColor = Color(0xFF15966A);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: primaryColor,
+        title: const Text("Daily Financial Manager"),
+        centerTitle: true,
+      ),
+
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: primaryColor.withValues(alpha: 0.3)),
+              ),
+
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+                children: [
+                  const Text(
+                    "Date: ",
+                    style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
+                  ),
+
+                  Text(
+                    fixedDateString,
+                    style: const TextStyle(fontWeight: FontWeight.bold , color: Colors.black87)
+                  ),
+                ],
+              ),
+            ),
+
+
+            //start from line 974
+          ],
+        )
+      )
+    )
+  }
 }

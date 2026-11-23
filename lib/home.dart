@@ -1118,6 +1118,27 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
             ),
 
 
+            const SizedBox(height: 12),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryColor,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                  onPressed: addEntry,
+                  child: Text(
+                      "Add to $selectedType List",
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+              ),
+            ),
+
+
+
+
+
 
 
           ],

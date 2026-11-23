@@ -1136,14 +1136,107 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
             ),
 
 
+            const SizedBox(height: 20),
+
+            const Text("Entries List:" , style: TextStyle(fontWeight: FontWeight.bold , fontSize: 15)),
+
+            const SizedBox(height: 8),
+
+            //Entries List view
+
+            Expanded(
+                child: sessionEntries.isEmpty
+                    ? Center(child: Text("No Items added yet" , style: TextStyle(color: Colors.grey.shade500)))
+                    : ListView.builder(
+
+                    itemCount: sessionEntries.length,
+                    itemBuilder: (context, index){
+                      final entry = sessionEntries[index];
+                      final isCost = entry.type == 'Cost';
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: Icon(
+                            isCost ? Icons.arrow_upward : Icons.arrow_downward,
+                            color: isCost ? Colors.red : primaryColor,
+                          ),
+
+                          title: Text(entry.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text("Type: ${entry.type}"),
+
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+
+                            children: [
+                              Text("৳${entry.amount.toStringAsFixed(2)}"  , style: const TextStyle(fontWeight: FontWeight.bold , fontSize: 14)),
+
+                              const SizedBox(width: 4),
+
+                              IconButton(
+                                icon : const Icon(Icons.edit, color: primaryColor , size: 20),
+                                onPressed: ()=> editEntryDialog(entry),
+                              ),
+
+                              IconButton(
+                                icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                                onPressed: ()=> removeEntry(entry.id),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                ),
+            ),
 
 
+            //separate total summaries
+
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
+
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+                    children: [
+                      const Text("Total Cost:" , style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.red)),
+                      Text("৳${totalCostAmount.toStringAsFixed(2)}" , style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold , color: Colors.red)),
+                    ],
+                  ),
 
 
+                  const Divider(height: 10),
 
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text("Total Receive: ", style: TextStyle(fontWeight: FontWeight.bold , fontSize: 14, color: primaryColor)),
+                      Text("৳${totalReceiveAmount.toStringAsFixed(2)}" , style: TextStyle(fontWeight: FontWeight.bold , fontSize: 15, color: primaryColor)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+
+            const SizedBox(height: 10),
+
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: primaryColor , shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                  onPressed: saveLedgerRecord,
+                  child: const Text("Save" , style: TextStyle(color: Colors.white ,fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+            ),
           ],
-        )
-      )
-    )
+        ),
+      ),
+    );
   }
 }

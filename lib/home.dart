@@ -1081,12 +1081,43 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
 
                 Expanded(
                 child: ElevatedButton(
-                    onPressed: onPressed,
-                    child: child
-                )
-                )
+
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: selectedType == 'Receive' ? primaryColor : Colors.grey.shade100,
+                    foregroundColor: selectedType == 'Receive' ? Colors.white : Colors.black87,
+                    elevation: 0,
+                  ),
+                    onPressed: ()=> setState(()=> selectedType = 'Receive'),
+                    child: const Text("Receive Section"),
+                  ),
+                ),
               ],
-            )
+            ),
+
+            const SizedBox(height: 16),
+
+            //input fields
+
+            TextField(
+              controller: titleController,
+              decoration: InputDecoration(
+                labelText: "Item ($selectedType)",
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+
+
+            const SizedBox(height: 10),
+
+            TextField(
+              controller: amountController,
+              decoration: InputDecoration(
+                labelText: "Amount (৳)",
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+
+
 
 
           ],

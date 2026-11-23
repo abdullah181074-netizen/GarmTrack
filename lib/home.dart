@@ -418,7 +418,7 @@ class HomeScreenState extends State<Home> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const DailyLedgerEntryScreen()),
+                        MaterialPageRoute(builder: (context) => const DailyLedgerEnteryScreen()),
                       );
                     },
                     borderRadius: BorderRadius.circular(14),
@@ -1234,8 +1234,155 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
                   child: const Text("Save" , style: TextStyle(color: Colors.white ,fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ),
+
+            const SizedBox(height: 25),     //last space created
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+
+class AllLedgerRecordsScreen extends StatelessWidget {
+  const AllLedgerRecordsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const primaryColor = Color(0xFF15966A);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: primaryColor,
+        title: const Text("All Saved Records"),
+        centerTitle: true,
+      ),
+      body: globalLedgerRecords.isEmpty
+          ? Center(child: Text("No saved records found.", style: TextStyle(color: Colors.grey.shade600)))
+          : ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: globalLedgerRecords.length,
+        itemBuilder: (context, index) {
+          final record = globalLedgerRecords[index];
+
+          // Separate Cost and Receive entries
+          final costEntries = record.entries.where((e) => e.type == 'Cost').toList();
+          final receiveEntries = record.entries.where((e) => e.type == 'Receive').toList();
+
+          double totalCost = costEntries.fold(0.0, (sum, item) => sum + item.amount);
+          double totalReceive = receiveEntries.fold(0.0, (sum, item) => sum + item.amount);
+          double netBalance = totalReceive - totalCost;
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: ExpansionTile(
+              title: Text(
+                "Date: ${record.date}",
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: primaryColor),
+              ),
+              subtitle: Text(
+                "Net Balance: ৳${netBalance.toStringAsFixed(2)}",
+                style: TextStyle(fontSize: 13, color: netBalance >= 0 ? primaryColor : Colors.red, fontWeight: FontWeight.w600),
+              ),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Receive Money Section
+                      const Text(
+                        "Receive Money Section",
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: primaryColor),
+                      ),
+                      const SizedBox(height: 6),
+                      receiveEntries.isEmpty
+                          ? const Padding(
+                        padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+                        child: Text("No receive entries recorded.", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      )
+                          : Column(
+                        children: [
+                          ...receiveEntries.map((e) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(e.title, style: const TextStyle(fontSize: 13)),
+                                Text("৳${e.amount.toStringAsFixed(2)}", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          )),
+                          const Divider(height: 12),
+                          // Total Receive Subtotal at the end of Receive Section
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text("Total Receive:", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: primaryColor)),
+                                Text("৳${totalReceive.toStringAsFixed(2)}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: primaryColor)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      const Divider(height: 40),
+
+                      // Cost Money Section
+                      const Text(
+                        "Cost Money Section",
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.red),
+                      ),
+                      const SizedBox(height: 6),
+                      costEntries.isEmpty
+                          ? const Padding(
+                        padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+                        child: Text("No cost entries recorded.", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      )
+                          : Column(
+                        children: [
+                          ...costEntries.map((e) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(e.title, style: const TextStyle(fontSize: 13)),
+                                Text("৳${e.amount.toStringAsFixed(2)}", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          )),
+                          const Divider(height: 12),
+                          // Total Cost Subtotal at the end of Cost Section
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text("Total Cost:", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.red)),
+                                Text("৳${totalCost.toStringAsFixed(2)}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.red)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

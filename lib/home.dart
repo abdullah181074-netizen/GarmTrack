@@ -1056,6 +1056,39 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
 
 
             //start from line 974
+
+            const SizedBox(height: 16),
+
+
+            //cost or Recieve selection
+
+            Row(
+              children: [
+                Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: selectedType == 'Cost' ? Colors.red : Colors.grey.shade100,
+                        foregroundColor: selectedType == 'Cost' ? Colors.white : Colors.black87,
+                        elevation: 0,
+                      ),
+                        onPressed: () => setState(()=> selectedType = 'Cost'),
+                        child: const Text("Cost Section"),
+                    ),
+                ),
+
+
+                const SizedBox(width: 10),
+
+                Expanded(
+                child: ElevatedButton(
+                    onPressed: onPressed,
+                    child: child
+                )
+                )
+              ],
+            )
+
+
           ],
         )
       )

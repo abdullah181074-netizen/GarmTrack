@@ -162,14 +162,18 @@ class InventoryScreenState extends State<InventoryScreen>{
 
       backgroundColor: Colors.grey.shade50,
 
-      floatingActionButton: FloatingActionButton.extended(
-          onPressed: ()=> showAddProductDialog(context),    //not add yet
-          backgroundColor: primaryColor,
-          elevation: 3,
-          icon: const Icon(Icons.add, color: Colors.white, size: 20),
-          label: const Text(
-            "Add Product",
-            style: TextStyle(color: Colors.white , fontWeight: FontWeight.bold, fontSize: 13),
+      floatingActionButton: Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+
+          child: FloatingActionButton.extended(
+            onPressed: ()=> showAddProductDialog(context),    //not add yet
+            backgroundColor: primaryColor,
+            elevation: 3,
+            icon: const Icon(Icons.add, color: Colors.white, size: 20),
+            label: const Text(
+              "Add Product",
+              style: TextStyle(color: Colors.white , fontWeight: FontWeight.bold, fontSize: 13),
+            ),
           ),
       ),
 

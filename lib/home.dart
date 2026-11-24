@@ -377,6 +377,8 @@ class HomeScreenState extends State<Home> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+
+                  /*
                   const SizedBox(height: 1),
 
                   const Text(
@@ -387,7 +389,9 @@ class HomeScreenState extends State<Home> {
                     ),
                   ),
 
-                  const SizedBox(height: 18),
+                   */
+
+                  const SizedBox(height: 10),
 
                   // Financial ledger Container
                   Row(
@@ -1285,7 +1289,7 @@ class AllLedgerRecordsScreen extends StatelessWidget {
             child: ExpansionTile(
               title: Text(
                 "Date: ${record.date}",
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: primaryColor),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
               ),
               subtitle: Text(
                 "Net Balance: ৳${netBalance.toStringAsFixed(2)}",
@@ -1335,9 +1339,11 @@ class AllLedgerRecordsScreen extends StatelessWidget {
                         ],
                       ),
 
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 15),
 
                       const Divider(height: 40),
+
+                      const SizedBox(height: 15),
 
                       // Cost Money Section
                       const Text(

@@ -127,7 +127,7 @@ class _SplashState extends State<Splash> {
               ),
 
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 80),
 
             ],
           ),

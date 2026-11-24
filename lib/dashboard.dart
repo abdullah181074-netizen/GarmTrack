@@ -197,8 +197,8 @@ class _DashboardState extends State<Dashboard> {
                           const SizedBox(width: 3),
                           Icon(
                             isExpanded
-                                ? Icons.keyboard_arrow_up
-                                : Icons.keyboard_arrow_down,
+                                ? Icons.keyboard_arrow_down
+                                : Icons.keyboard_arrow_up,
                             size: 14,
                             color: const Color(0xFF15966A),
                           ),
@@ -215,7 +215,7 @@ class _DashboardState extends State<Dashboard> {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _navItem(Icons.home, 'Home', 0),
-                        _navItem(Icons.add_circle, 'Add details', 1),
+                        _navItem(Icons.monetization_on, 'Cost', 1),
                         _navItem(Icons.person, 'Workers', 2),
                         _navItem(Icons.inventory_2, 'Stock', 3),
                       ],
@@ -230,9 +230,9 @@ class _DashboardState extends State<Dashboard> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _navItem(Icons.monetization_on, 'Cost', 4),
+                          _navItem(Icons.add_circle, 'Add Details', 4),
                           _navItem(Icons.factory, 'Production', 5),
-                          _navItem(Icons.person_add_alt_1, 'Customer', 6),
+                          //_navItem(Icons.person_add_alt_1, 'Customer', 6),
                           _navItem(Icons.settings, 'Settings', 7),
                         ],
                       ),

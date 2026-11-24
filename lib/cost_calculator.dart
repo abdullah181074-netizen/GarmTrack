@@ -65,7 +65,10 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
 
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+
+        child: FloatingActionButton.extended(
           onPressed: ()async{
             await Navigator.push(
               context,
@@ -78,6 +81,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
           backgroundColor: primaryColor,
           icon: Icon(Icons.add, color: Colors.white),
           label: const Text("New Costing", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        ),
       ),
 
 
@@ -158,7 +162,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
 
 
                             child: ListTile(
-                              contentPadding: const EdgeInsets.only(top: 6.0),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
 
                               title: Text(
                                 product.productName,

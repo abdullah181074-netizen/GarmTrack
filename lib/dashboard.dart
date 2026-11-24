@@ -5,6 +5,7 @@ import 'home.dart';
 import 'workers.dart';
 import 'inventory.dart';
 import 'cost_calculator.dart';
+import 'production.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -31,6 +32,7 @@ class _DashboardState extends State<Dashboard> {
       WorkerScreen(adminGarmentsName: 'Al Selim Garments'),
       const InventoryScreen(),
       Order(saveDetails: detailsobject),
+      ProductionScreen(adminGarmentsName: 'Al Selim Garments')
     ];
   }
 
@@ -125,12 +127,15 @@ class _DashboardState extends State<Dashboard> {
             : null,
         title: Text(
            selectedIndex == 1
-              ? 'Add Product Details'
+              ? 'Product Costing List'
               : selectedIndex == 2
               ? 'Workers Details'
               : selectedIndex == 3
               ? 'Stock'
-              : 'Product Costing List',
+              : selectedIndex ==4
+              ?'Add Product Details'
+              :'Production',
+
           style: const TextStyle(
             color: Colors.white,
             fontSize: 22,

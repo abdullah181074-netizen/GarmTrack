@@ -29,6 +29,8 @@ class Worker{
 
 class AssignedOrder{
 
+  final String batchNo;     //new add for production
+
   final String workerId;
   final String productName;
   final String quantity;
@@ -38,8 +40,15 @@ class AssignedOrder{
   final String deadline;
   final String descripton;
 
+  final DateTime assignedDate;    //new add
+  bool isCompleted;
+  DateTime? completedDate;
+
+
 
   AssignedOrder({
+    required this.batchNo,
+
     required this.workerId,
     required this.productName,
     required this.quantity,
@@ -48,8 +57,22 @@ class AssignedOrder{
     required this.totalPrice,
     required this.deadline,
     required this.descripton,
-});
 
+    required this.assignedDate,
+
+    this.isCompleted = false,
+    this.completedDate,
+});
+  
+  double get quantityDozen => double.tryParse(quantity) ?? 0;
+
+  DateTime get deadlineDate => DateFormat('dd/MM/yyyy').parse(deadline);
+
+  bool get isOverdue{
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month , now.day);
+    return !isCompleted && deadlineDate.isBefore(today);
+  }
 }
 
 
@@ -71,16 +94,55 @@ class WorkerDatabase{
 
   static final List<AssignedOrder> assignedOrders = [];
 
+  //new add
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  static int batchCounter = 0;
+
+  static String nextBatchNo(){
+    batchCounter++;
+    return 'B-${batchCounter.toString().padLeft(3, '0')}';
+  }
+
 
 
   static void addWorker(Worker worker){
     registeredWorkers.add(worker);
+
+    changes.value++;  //new add
   }
 
 
   static void addOrder(AssignedOrder order){
     assignedOrders.add(order);
+
+    changes.value++;
   }
+
+
+  static void setCompleted(AssignedOrder order , bool completed){
+    order.isCompleted = completed;
+    order.completedDate = completed ? DateTime.now() : null;
+    changes.value++;
+  }
+
+
+  static Worker ? findWorker(String id){
+    for(final w in registeredWorkers){
+      if(w.id == id) return w;
+    }
+    return null;
+  }
+
+  static List<AssignedOrder> ordersForGarments(String garmentsName){
+    final ids = registeredWorkers
+        .where((w)=> w.garmentsName.trim().toLowerCase() == garmentsName.trim().toLowerCase())
+        .map((w)=> w.id)
+        .toSet();
+    
+    return assignedOrders.where((o)=> ids.contains(o.workerId)).toList();
+  }
+
 }
 
 
@@ -324,9 +386,13 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
       final double totalPrice = pricePerPis*12*quantity;
 
+      final String batchNo = WorkerDatabase.nextBatchNo();
+
 
       WorkerDatabase.addOrder(
         AssignedOrder(
+
+          batchNo: batchNo,
           workerId: widget.worker.id,
           productName: _productNameController.text.trim(),
           quantity: _quantityController.text.trim(),
@@ -337,6 +403,8 @@ class AssignProductScreenState extends State<AssignProductScreen>{
           descripton: _descriptionController.text
               .trim()
               .isEmpty ? 'N/A' : _descriptionController.text.trim(),
+
+          assignedDate: DateTime.now(),
         ),
       );
 
@@ -777,7 +845,7 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
                 crossAxisAlignment: CrossAxisAlignment.start,
 
                 children: [
-                  Row(
+                  /*Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                     children: [
@@ -846,6 +914,66 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
 
                           ),
 
+                        ],
+                      ),
+                    ],
+                  ),
+
+                   */
+
+
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                order.productName,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                              ),
+
+                              const SizedBox(height: 4),
+
+                              Text(
+                                'Size: ${order.size}',
+                                style: const TextStyle(fontSize: 14, color: Colors.blue),
+                              ),
+                            ],
+                          ),
+                      ),
+
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 10 , vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+
+                            child: Text(
+                              '${order.quantity} Dozen',
+                              style: TextStyle(color: Colors.blue.shade700, fontWeight: FontWeight.bold , fontSize: 12),
+                            ),
+                          ),
+
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+
+                            child: Text(
+                              'Total: ৳${order.totalPrice.toStringAsFixed(0)}',
+                              style: TextStyle(color: Colors.green.shade700 , fontSize: 12 , fontWeight: FontWeight.w600),
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -940,3 +1068,6 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
     );
   }
 }
+
+
+//WorkerOrdersScreen

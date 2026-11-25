@@ -8,12 +8,9 @@ const Color pendingColor = Color(0xFFE53935);
 
 enum ProductionFilter {all , pending , completed }
 
-
+//new add
 final ValueNotifier<List<AssignedOrder>> archivedProductionOrders =
 ValueNotifier<List<AssignedOrder>>([]);
-
-String orderKey(AssignedOrder o) =>
-    '${o.batchNo}_${o.workerId}_${o.assignedDate.microsecondsSinceEpoch}';
 
 class Stats{
   double total = 0;
@@ -52,12 +49,21 @@ class ProductionScreenState extends State<ProductionScreen>{
   String searchQuery = '';
   ProductionFilter filter = ProductionFilter.all;
 
+  //new add
+  bool selectionMode = false;
+  final Set<String> selectedOrderKeys = {};
+
 
   @override
   void dispose(){
     searchController.dispose();
     super.dispose();
   }
+
+
+
+  String orderKey(AssignedOrder o) =>
+      '${o.batchNo}_${o.workerId}_${o.assignedDate.microsecondsSinceEpoch}';
 
 
   String fmt(double value){
@@ -121,6 +127,80 @@ class ProductionScreenState extends State<ProductionScreen>{
     });
 
     return list;
+  }
+
+
+
+  //new add
+  void toggleSelection(AssignedOrder order) {
+    final key = orderKey(order);
+    setState(() {
+      selectionMode = true;
+      if (selectedOrderKeys.contains(key)) {
+        selectedOrderKeys.remove(key);
+        if (selectedOrderKeys.isEmpty) {
+          selectionMode = false;
+        }
+      } else {
+        selectedOrderKeys.add(key);
+      }
+    });
+  }
+
+
+  //new add
+  void clearSelection() {
+    setState(() {
+      selectionMode = false;
+      selectedOrderKeys.clear();
+    });
+  }
+
+
+  //new add
+  void moveSelectedToArchive(List<AssignedOrder> activeBase) {
+    final toMove =
+    activeBase.where((o) => selectedOrderKeys.contains(orderKey(o))).toList();
+
+    if (toMove.isEmpty) return;
+
+    archivedProductionOrders.value = [
+      ...toMove,
+      ...archivedProductionOrders.value,
+    ];
+
+    final movedCount = toMove.length;
+    clearSelection();
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '$movedCount order(s) moved to Archive & excluded from progress',
+          ),
+          backgroundColor: primaycolor,
+          action: SnackBarAction(
+            label: 'VIEW',
+            textColor: Colors.white,
+            onPressed: openArchivedPage,
+          ),
+        ),
+      );
+  }
+
+
+  //new add
+  void openArchivedPage() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ArchivedOrdersScreen(
+          orderKeyBuilder: orderKey,
+          fmt: fmt,
+        ),
+      ),
+    );
   }
 
 

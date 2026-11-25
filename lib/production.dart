@@ -467,6 +467,28 @@ class ProductScreenState extends State<ProductScreen>{
   }
 
 
+  Widget infoChip(IconData icon , String text , {Color ? color}){
+
+    final c = color ?? Colors.grey.shade700;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: c),
+
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5 , color: c),
+          ),
+        ),
+      ],
+    );
+  }
+
+
 
 
 

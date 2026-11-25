@@ -322,6 +322,129 @@ class ProductScreenState extends State<ProductScreen>{
     );
   }
 
+  Widget buildOrderCard(AssignedOrder order){
+    final worker = WorkerDatabase.findWorker(order.workerId);
+    final overdue = order.isOverdue;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: ()=> showDetails(order),
+          child: Padding(
+              padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+
+                      child: Text(
+                        order.batchNo,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+
+                    const Spacer(),
+                    statusBadge(order.isCompleted),
+
+                  ],
+                ),
+
+
+                const SizedBox(height: 10),
+
+                Text(
+                  order.productName,
+                  style:const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+
+                const SizedBox(height:4),
+
+                Text(
+                  'Size: ${order.size}',
+                  style: TextStyle(fontSize: 13, color: Colors.blue.shade700),
+                ),
+
+
+                const SizedBox(height: 10),
+
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 6,
+                  children: [
+                    infoChip(Icons.person_outline, worker?.name ?? 'Unknown worker'),
+                    infoChip(Icons.inventory_2_outlined, '${order.quantity} Dozen'),
+                    infoChip(
+                      Icons.calendar_today_outlined,
+                      overdue ? 'Overdue · ${order.deadline}' : 'Due ${order.deadline}',
+                      color: overdue ? pendingColor : null,
+                    ),
+                  ],
+                ),
+
+
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    Expanded(
+                        child: Text(
+                          'Total ৳${order.totalPrice.toStringAsFixed(0)}',
+                          style: TextStyle(
+                            color: Colors.green.shade700,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                    ),
+
+                    actionButton(order),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
+
+
 
 
 

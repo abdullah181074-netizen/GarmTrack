@@ -591,9 +591,18 @@ class ProductScreenState extends State<ProductScreen>{
 
                 detailRow('Woker' , Worker?.name ?? 'Unknown'),
 
-
-
-
+                detailRow('Worker ID', order.workerId),
+                detailRow('Sector', worker?.sector ?? '-'),
+                detailRow('Quantity', '${order.quantity} Dozen'),
+                detailRow('Size', order.size),
+                detailRow('Price (per piece)', '৳${order.price}'),
+                detailRow('Total price', '৳${order.totalPrice.toStringAsFixed(0)}'),
+                detailRow('Assigned on', dateTimeFormat.format(order.assignedDate)),
+                detailRow(
+                  'Deadline',
+                  order.deadline,
+                  valueColor: order.isOverdue ? pendingColor : null,
+                ),
 
                 if(order.completedDate !=null)
                   detailRow('Completed on' , dateTimeFormat.format(order.completedDate!)),
@@ -675,9 +684,33 @@ class ProductScreenState extends State<ProductScreen>{
 
 
 
+  Widget buildEmptyState(bool noOrdersAtAll){
 
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48 , horizontal: 32),
 
+      child: Column(
+        children: [
+          Icon(
+            noOrdersAtAll ? Icons.inventory_2_outlined :  Icons.search_off,
+            size: 56,
+            color: Colors.grey.shade400,
+          ),
 
+          const SizedBox(height: 12),
+
+          Text(
+            noOrdersAtAll
+                  ? 'Assign a product to a worker and it will appear here'
+                  : 'Try a different Search or filter.',
+
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey.shade600 , fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
 
 
 

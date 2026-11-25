@@ -899,7 +899,114 @@ class ProductionScreenState extends State<ProductionScreen>{
       ),
     );
   }
+}
 
 
 
+
+class ArchivedOrdersScreen extends StatelessWidget {
+  final String Function(AssignedOrder) orderKeyBuilder;
+  final String Function(double) fmt;
+
+  const ArchivedOrdersScreen({
+    super.key,
+    required this.orderKeyBuilder,
+    required this.fmt,
+  });
+
+  void restoreOrder(AssignedOrder order) {
+    final targetKey = orderKeyBuilder(order);
+    archivedProductionOrders.value = archivedProductionOrders.value
+        .where((o) => orderKeyBuilder(o) != targetKey)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey.shade100,
+      appBar: AppBar(
+        backgroundColor: primaycolor,
+        foregroundColor: Colors.white,
+        title: const Text('Moved / Archived Orders'),
+      ),
+      body: ValueListenableBuilder<List<AssignedOrder>>(
+        valueListenable: archivedProductionOrders,
+        builder: (context, list, _) {
+          if (list.isEmpty) {
+            return Center(
+              child: Text(
+                'No orders moved here yet.',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: list.length,
+            itemBuilder: (context, index) {
+              final order = list[index];
+              final worker = WorkerDatabase.findWorker(order.workerId);
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          order.batchNo,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => restoreOrder(order),
+                          icon: const Icon(Icons.restore, size: 16),
+                          label: const Text('Restore'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: primaycolor,
+                            padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      order.productName,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Worker: ${worker?.name ?? 'Unknown'} · ${fmt(order.quantityDozen)} Dozen · Size: ${order.size}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 }

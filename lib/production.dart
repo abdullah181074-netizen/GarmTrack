@@ -281,6 +281,49 @@ class ProductScreenState extends State<ProductScreen>{
   }
 
 
+  Widget buildFilterChips(Stats s){
+    return Row(
+      children: [
+        filterChip('All' , s.count , ProductionFilter.all),
+        const SizedBox(width: 8),
+
+        filterChip('Pending' , s.pendingCount , ProductionFilter.pending),
+        const SizedBox(width: 8),
+
+        filterChip('Completed' , s.doneCount , ProductionFilter.completed),
+      ],
+    ),
+  }
+
+
+  Widget filterChip(String label , int count , ProductionFilter value){
+    final selected = filter == value;
+
+    return GestureDetector(
+      onTap: ()=> setState(()=> filter = value),
+      child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+
+          decoration: BoxDecoration(
+            color: selected ? primaycolor : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+
+        child: Text(
+          '$label ($count)',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : Colors.black87,
+          ),
+        ),
+      ),
+    );
+  }
+
+
+
 
 
 }

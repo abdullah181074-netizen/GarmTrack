@@ -638,6 +638,42 @@ class ProductScreenState extends State<ProductScreen>{
 
 
 
+  Widget detailRow(String label , String value, {Color? valueColor}){
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          SizedBox(
+            width: 130,
+
+            child: Text(
+              label,
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+            ),
+          ),
+
+          Expanded(
+              child: Text(
+                value,
+                style: TextStyle(
+                  color: valueColor ?? Colors.black87,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+
+
 
 
 

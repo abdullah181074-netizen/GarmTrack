@@ -250,6 +250,37 @@ class ProductScreenState extends State<ProductScreen>{
   }
 
 
+  Widget buildSearchField(){
+    return TextField(
+      controller: searchController,
+      onChanged: (value) => setState(()=> searchQuery = value),
+      decoration: InputDecoration(
+        hintText: 'Search Here',
+        hintStyle: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+        prefixIcon: const Icon(Icons.search ,color: Colors.grey),
+        suffixIcon: searchQuery.isEmpty
+          ? null
+            : IconButton(
+          icon: const Icon(Icons.close, color: Colors.grey),
+
+          onPressed: (){
+            searchController.clear();
+            setState(()=> searchQuery = '');
+          },
+        ),
+
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(vertical: 0),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+
 
 
 }

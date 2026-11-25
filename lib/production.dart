@@ -118,9 +118,138 @@ class ProductScreenState extends State<ProductScreen>{
 
 
   void setCompleted(AssignedOrder order , bool completed){
-    WorkerDatabase.isCompleted(order, completed);
+    WorkerDatabase.setCompleted(order, completed);
 
+    ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+          content: Text(
+            completed
+                ? '${order.batchNo} marked as completed'
+                : '${order.batchNo} moved back to pending',
+          ),
 
+        backgroundColor: completed ? primaycolor : Colors.grey.shade800,
+        action: SnackBarAction(
+            label: 'UNDO',
+            textColor: Colors.white,
+            onPressed: ()=> WorkerDatabase.setCompleted(order, !completed),
+        ),
+      ),
+    );
   }
+
+
+  @override
+  Widget build(BuildContext context){
+
+    return Scaffold(
+
+      backgroundColor: Colors.grey.shade100,
+
+      body: ValueListenableBuilder<int>(
+          valueListenable: WorkerDatabase.changes,
+          builder: (context , _ , __) {
+            final base = WorkerDatabase.ordersForGarments(widget.adminGarmentsName);
+            final stats = calStats(base);
+            final visible = applyFilters(base);
+
+            return CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+
+                        children: [
+
+
+
+                        ],
+                      ),
+                  ),
+                ),
+
+
+                if(visible.isEmpty)
+                  SliverToBoxAdapter(child: buildEmptyState(base.isEmpty))
+
+                else
+                  SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+
+                      sliver: SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                              (context, index) => buildOrderCard(visible[index]),
+                            childCount: visible.length,
+                          ),
+                      ),
+                  ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
+            );
+          },
+      ),
+    );
+  }
+
+
+  Widget buildProgressCard(Stats s){
+    final percent = (s.progess * 100).round();
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+
+      child: Column(
+        crossAxisAlignment:CrossAxisAlignment.start,
+
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+            children: [
+              const Text(
+                'Overall Progress',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+
+              Text(
+                '$percent%',
+                style: const TextStyle(fontWeight: FontWeight.bold ,color: primaycolor),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: s.progess,
+              minHeight: 8,
+               backgroundColor: Colors.grey.shade200,
+              valueColor: const AlwaysStoppedAnimation<Color>(primaycolor),
+            ),
+          ),
+
+          const SizedBox(height: 8),
+          Text(
+            '${fmt(s.done)} of ${fmt(s.total)} dozen Completed',
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+
 
 }

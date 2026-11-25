@@ -21,12 +21,12 @@ class Stats{
 
 
 
-class ProductScreen extends StatefulWidget{
+class ProductionScreen extends StatefulWidget{
 
   final String adminGarmentsName;
   //final bool showAppBar;
 
-  const ProductScreen({
+  const ProductionScreen({
     super.key,
     required this.adminGarmentsName,
     //this.showAppBar = true,
@@ -34,12 +34,12 @@ class ProductScreen extends StatefulWidget{
 
 
   @override
-  State<ProductScreen> createState()=> ProductScreenState();
+  State<ProductionScreen> createState()=> ProductionScreenState();
 
 }
 
 
-class ProductScreenState extends State<ProductScreen>{
+class ProductionScreenState extends State<ProductionScreen>{
 
   final searchController = TextEditingController();
   String searchQuery = '';
@@ -63,7 +63,7 @@ class ProductScreenState extends State<ProductScreen>{
 
     final s = Stats();
 
-    for(final 0 in base){
+    for(final o in base){
       s.count++;
       s.total += o.quantityDozen;
 
@@ -165,7 +165,14 @@ class ProductScreenState extends State<ProductScreen>{
 
                         children: [
 
+                          buildSearchField(),
+                          const SizedBox(height: 12),
 
+                          buildProgressCard(stats),
+                          const SizedBox(height: 16),
+
+                          buildFilterChips(stats),
+                          const SizedBox(height: 12),
 
                         ],
                       ),
@@ -292,7 +299,7 @@ class ProductScreenState extends State<ProductScreen>{
 
         filterChip('Completed' , s.doneCount , ProductionFilter.completed),
       ],
-    ),
+    );
   }
 
 
@@ -493,7 +500,7 @@ class ProductScreenState extends State<ProductScreen>{
   Widget actionButton(AssignedOrder order){
 
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
-    const Padding = EdgeInsets.symmetric(horizontal: 12);
+    const padding = EdgeInsets.symmetric(horizontal: 12);
 
     if(order.isCompleted){
       return OutlinedButton.icon(
@@ -529,13 +536,13 @@ class ProductScreenState extends State<ProductScreen>{
 
 
   void showDetails(AssignedOrder order){
-    final worker = WorkerDatabase.findWorker(order.workerId;
+    final worker = WorkerDatabase.findWorker(order.workerId);
     final dateTimeFormat = DateFormat('dd/MM/yyyy, hh:mm a');
-    final markDone = !order.isCompleted,
+    final markDone = !order.isCompleted;
 
     showModalBottomSheet(
       context : context,
-      isScrollController : true,
+      isScrollControlled : true,
       backgroundColor: Colors.white,
       shape : const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -589,8 +596,7 @@ class ProductScreenState extends State<ProductScreen>{
 
                 const SizedBox(height: 14),
 
-                detailRow('Woker' , Worker?.name ?? 'Unknown'),
-
+                detailRow('Woker' , worker?.name ?? 'Unknown'),
                 detailRow('Worker ID', order.workerId),
                 detailRow('Sector', worker?.sector ?? '-'),
                 detailRow('Quantity', '${order.quantity} Dozen'),

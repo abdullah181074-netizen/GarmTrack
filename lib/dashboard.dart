@@ -32,7 +32,7 @@ class _DashboardState extends State<Dashboard> {
       WorkerScreen(adminGarmentsName: 'Al Selim Garments'),
       const InventoryScreen(),
       Order(saveDetails: detailsobject),
-      ProductionScreen(adminGarmentsName: 'Al Selim Garments')
+      ProductionScreen(adminGarmentsName: 'Al Selim Garments'),
     ];
   }
 

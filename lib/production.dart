@@ -8,6 +8,13 @@ const Color pendingColor = Color(0xFFE53935);
 
 enum ProductionFilter {all , pending , completed }
 
+
+final ValueNotifier<List<AssignedOrder>> archivedProductionOrders =
+ValueNotifier<List<AssignedOrder>>([]);
+
+String orderKey(AssignedOrder o) =>
+    '${o.batchNo}_${o.workerId}_${o.assignedDate.microsecondsSinceEpoch}';
+
 class Stats{
   double total = 0;
   double done = 0;

@@ -238,55 +238,150 @@ class ProductionScreenState extends State<ProductionScreen>{
       body: ValueListenableBuilder<int>(
           valueListenable: WorkerDatabase.changes,
           builder: (context , _ , __) {
-            final base = WorkerDatabase.ordersForGarments(widget.adminGarmentsName);
-            final stats = calStats(base);
-            final visible = applyFilters(base);
 
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          return ValueListenableBuilder<List<AssignedOrder>>(
+              valueListenable: archivedProductionOrders,
+              builder: (context, archivedList , ___) {
+                final allGarmentsOrders =
+                    WorkerDatabase.ordersForGarments(widget.adminGarmentsName);
 
-                        children: [
+                final activeBase = activeOrdersForGarments(allGarmentsOrders);
 
-                          buildSearchField(),
-                          const SizedBox(height: 12),
+                final Stats = calStats(activeBase);
+                final visible = applyFilters(activeBase);
 
-                          buildProgressCard(stats),
-                          const SizedBox(height: 16),
-
-                          buildFilterChips(stats),
-                          const SizedBox(height: 12),
-
-                        ],
+                return CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            buildTopActionBar(activeBase, archivedList.length),
+                            const SizedBox(height: 10),
+                            buildSearchField(),
+                            const SizedBox(height: 12),
+                            buildProgressCard(stats),
+                            const SizedBox(height: 16),
+                            buildFilterChips(stats),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
                       ),
-                  ),
-                ),
-
-
-                if(visible.isEmpty)
-                  SliverToBoxAdapter(child: buildEmptyState(base.isEmpty))
-
-                else
-                  SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-
-                      sliver: SliverList(
+                    ),
+                    if (visible.isEmpty)
+                      SliverToBoxAdapter(child: buildEmptyState(activeBase.isEmpty))
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        sliver: SliverList(
                           delegate: SliverChildBuilderDelegate(
-                              (context, index) => buildOrderCard(visible[index]),
+                                (context, index) => buildOrderCard(visible[index]),
                             childCount: visible.length,
                           ),
+                        ),
                       ),
-                  ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 100)),
-              ],
+                    const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                  ],
+                );
+              }
             );
           },
       ),
+    );
+  }
+
+
+
+
+
+  Widget buildTopActionBar(List<AssignedOrder> activeBase, int archivedCount) {
+    if (selectionMode) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: primaycolor.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: primaycolor.withOpacity(0.35)),
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: clearSelection,
+              icon: const Icon(Icons.close, size: 20),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${selectedOrderKeys.length} selected',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: primaycolor,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: selectedOrderKeys.isEmpty
+                  ? null
+                  : () => moveSelectedToArchive(activeBase),
+              icon: const Icon(Icons.archive_outlined, size: 16),
+              label: const Text('Move to Page'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaycolor,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        OutlinedButton.icon(
+          onPressed: activeBase.isEmpty
+              ? null
+              : () => setState(() => selectionMode = true),
+          icon: const Icon(Icons.checklist, size: 17),
+          label: const Text('Select Orders'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.black87,
+            backgroundColor: Colors.white,
+            side: BorderSide(color: Colors.grey.shade300),
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+        OutlinedButton.icon(
+          onPressed: openArchivedPage,
+          icon: const Icon(Icons.folder_copy_outlined, size: 17),
+          label: Text('Moved ($archivedCount)'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: primaycolor,
+            backgroundColor: Colors.white,
+            side: BorderSide(color: primaycolor.withOpacity(0.4)),
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

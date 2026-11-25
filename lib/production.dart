@@ -490,6 +490,47 @@ class ProductScreenState extends State<ProductScreen>{
 
 
 
+  Widget actionButton(AssignedOrder order){
+
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+    const Padding = EdgeInsets.symmetric(horizontal: 12);
+
+    if(order.isCompleted){
+      return OutlinedButton.icon(
+          onPressed: ()=> setCompleted(order, false),
+          icon: const Icon(Icons.undo , size : 16),
+          label: const Text('Mark Pending'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: pendingColor,
+            side: BorderSide(color: pendingColor.withOpacity(0.5)),
+            minimumSize: const Size(0,36),
+            padding: padding,
+            shape: shape,
+          ),
+      );
+    }
+
+
+    return ElevatedButton.icon(
+      onPressed: ()=> setCompleted(order, true),
+      icon: const Icon(Icons.check, size: 16),
+      label: const Text('Mark Completed'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: primaycolor,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        minimumSize: const Size(0, 36),
+        padding: padding,
+        shape: shape,
+      ),
+    );
+  }
+
+
+
+
+
+
 
 
 

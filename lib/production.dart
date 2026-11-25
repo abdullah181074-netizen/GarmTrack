@@ -528,6 +528,115 @@ class ProductScreenState extends State<ProductScreen>{
 
 
 
+  void showDetails(AssignedOrder order){
+    final worker = WorkerDatabase.findWorker(order.workerId;
+    final dateTimeFormat = DateFormat('dd/MM/yyyy, hh:mm a');
+    final markDone = !order.isCompleted,
+
+    showModalBottomSheet(
+      context : context,
+      isScrollController : true,
+      backgroundColor: Colors.white,
+      shape : const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+
+      builder: (sheetContext)=> SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Text(
+                      order.batchNo,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+
+                    const Spacer(),
+                    statusBadge(order.isCompleted),
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                Text(
+                  order.productName,
+                  style: const TextStyle(fontWeight: FontWeight.bold , fontSize: 20),
+                ),
+
+
+                const SizedBox(height: 14),
+
+                detailRow('Woker' , Worker?.name ?? 'Unknown'),
+
+
+
+
+
+                if(order.completedDate !=null)
+                  detailRow('Completed on' , dateTimeFormat.format(order.completedDate!)),
+
+                if(order.descripton != 'N/A') detailRow('Note' , order.descripton),
+
+
+                const SizedBox(height: 20),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+
+                  child: ElevatedButton.icon(
+                    onPressed: (){
+                      Navigator.pop(sheetContext);
+                      setCompleted(order, markDone);
+                    },
+
+                    icon: Icon(markDone ? Icons.check : Icons.undo , size: 18),
+                    label: Text(markDone ? 'Mark as Completed' : 'Mark as Pending'),
+
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: markDone ? primaycolor  : pendingColor,
+                      foregroundColor: Colors.white,
+
+                      elevation: 0,
+
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ),
+    );
+  }
+
+
+
 
 
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:math';
 import 'package:image_picker/image_picker.dart';
+import 'production.dart';
 
 
 
@@ -149,6 +150,17 @@ class HomeScreenState extends State<Home> {
       if (completed != null) completeCount = completed;
       if (pending != null) pendingCount = pending;
     });
+  }
+
+
+  //new add
+  void openProductionScreen({ProductionFilter? initialFilter}){
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (context)=> const ProductionScreen(adminGarmentsName: 'Al-Selim Garments'),
+        ),
+    );
   }
 
   late final PageController pageController;

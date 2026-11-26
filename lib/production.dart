@@ -90,6 +90,12 @@ class ProductionScreenState extends State<ProductionScreen>{
   }
 
 
+  List<AssignedOrder> activeOrdersForGarments(List<AssignedOrder> allOrders) {
+    final archivedKeys = archivedProductionOrders.value.map(orderKey).toSet();
+    return allOrders.where((o) => !archivedKeys.contains(orderKey(o))).toList();
+  }
+
+
   List <AssignedOrder> applyFilters(List<AssignedOrder> base){
     final q = searchQuery.trim().toLowerCase();
 
@@ -262,9 +268,9 @@ class ProductionScreenState extends State<ProductionScreen>{
                             const SizedBox(height: 10),
                             buildSearchField(),
                             const SizedBox(height: 12),
-                            buildProgressCard(stats),
+                            buildProgressCard(Stats),
                             const SizedBox(height: 16),
-                            buildFilterChips(stats),
+                            buildFilterChips(Stats),
                             const SizedBox(height: 12),
                           ],
                         ),
@@ -928,7 +934,8 @@ class ArchivedOrdersScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: primaycolor,
         foregroundColor: Colors.white,
-        title: const Text('Moved / Archived Orders'),
+        title: const Text('Archived Orders'),
+        centerTitle: true,
       ),
       body: ValueListenableBuilder<List<AssignedOrder>>(
         valueListenable: archivedProductionOrders,

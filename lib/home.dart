@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:image_picker/image_picker.dart';
 import 'production.dart';
+import 'workers.dart';
 
 
 
@@ -140,17 +141,45 @@ class Home extends StatefulWidget {
 }
 
 class HomeScreenState extends State<Home> {
-  int inProductionCount = 1000;
+  /*int inProductionCount = 1000;
   int completeCount = 700;
   int pendingCount = 300;
 
-  void updateProductionStates({int? production, int? completed, int? pending}) {
-    setState(() {
-      if (production != null) inProductionCount = production;
-      if (completed != null) completeCount = completed;
-      if (pending != null) pendingCount = pending;
-    });
+   */
+
+
+  String fmtCount(double value){
+    return value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
   }
+
+
+
+
+
+  List<AssignedOrder> getActiveOrders(String garmentsName){
+    var baseOrders = WorkerDatabase.ordersForGarments(garmentsName);
+
+    if(baseOrders.isEmpty){
+      baseOrders = WorkerDatabase.assignedOrders;
+    }
+
+    if(archivedProductionOrders.value.isEmpty){
+      return baseOrders;
+    }
+
+
+    final archivedSet = archivedProductionOrders.value
+    .map((o)=> '${o.batchNo}__${o.workerId}__${o.productName}')
+    .toSet();
+
+    return baseOrders
+        .where((o)=> !archivedSet
+          .contains('${o.batchNo}__${o.workerId}__${o.productName}'))
+        .toList();
+  }
+
 
 
   //new add
@@ -158,7 +187,11 @@ class HomeScreenState extends State<Home> {
     Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (context)=> const ProductionScreen(adminGarmentsName: 'Al-Selim Garments'),
+            builder: (context)=> ProductionScreen(
+                adminGarmentsName: 'Al Selim Garments',
+                initialFilter: initialFilter,
+                showBackButton: true,
+            ),
         ),
     );
   }
@@ -484,41 +517,80 @@ class HomeScreenState extends State<Home> {
 
                   const SizedBox(height: 20),
 
-                  Row(
-                    children: [
-                      Expanded(
-                        child: buildStatusCard(
-                          title: "In Production",
-                          value: inProductionCount.toString(),
-                          icon: Icons.factory,
-                          iconColor: Colors.blue.shade400,
-                          bgColor: Colors.blue.shade50.withOpacity(0.5),
-                          onTap: ()=> openProductionScreen(initialFilter: ProductionFilter.all),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: buildStatusCard(
-                          title: "Completed",
-                          value: completeCount.toString(),
-                          icon: Icons.schedule,
-                          iconColor: Colors.green.shade400,
-                          bgColor: Colors.green.shade50.withOpacity(0.5),
-                          onTap: ()=> openProductionScreen(initialFilter: ProductionFilter.completed),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: buildStatusCard(
-                          title: "Pending",
-                          value: pendingCount.toString(),
-                          icon: Icons.warning_amber_rounded,
-                          iconColor: Colors.red,
-                          bgColor: Colors.red.shade50.withOpacity(0.5),
-                          onTap: ()=> openProductionScreen(initialFilter: ProductionFilter.pending),
-                        ),
-                      ),
-                    ],
+                  ValueListenableBuilder<int>(
+                      valueListenable: WorkerDatabase.changes,
+                      builder: (context , _ , ___) {
+                        return ValueListenableBuilder<List<AssignedOrder>>(
+                          valueListenable: archivedProductionOrders,
+                          builder: (context , ___, ____) {
+
+                            final activeOrders = getActiveOrders("ALSelim Garments");
+
+
+                            debugPrint('Active orders count: ${activeOrders.length}');
+
+                            for(final o in activeOrders){
+                              debugPrint('Orfer ${o.batchNo}: dozen =${o.quantityDozen} , done=${o.isCompleted}');
+                            }
+
+
+                            double totalQty = 0;
+                            double completedQty = 0;
+                            double pendingQty = 0;
+
+
+
+                            for(final order in activeOrders){
+                              totalQty += order.quantityDozen;
+
+                              if(order.isCompleted){
+                                completedQty += order.quantityDozen;
+                              }
+                              else{
+                                pendingQty += order.quantityDozen;
+                              }
+                            }
+
+
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: buildStatusCard(
+                                    title: "In Production",
+                                    value: fmtCount(totalQty),
+                                    icon: Icons.factory,
+                                    iconColor: Colors.blue.shade400,
+                                    bgColor: Colors.blue.shade50.withOpacity(0.5),
+                                    onTap: ()=> openProductionScreen(initialFilter: ProductionFilter.all),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: buildStatusCard(
+                                    title: "Completed",
+                                    value: fmtCount(completedQty),
+                                    icon: Icons.schedule,
+                                    iconColor: Colors.green.shade400,
+                                    bgColor: Colors.green.shade50.withOpacity(0.5),
+                                    onTap: ()=> openProductionScreen(initialFilter: ProductionFilter.completed),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: buildStatusCard(
+                                    title: "Pending",
+                                    value: fmtCount(pendingQty),
+                                    icon: Icons.warning_amber_rounded,
+                                    iconColor: Colors.red,
+                                    bgColor: Colors.red.shade50.withOpacity(0.5),
+                                    onTap: ()=> openProductionScreen(initialFilter: ProductionFilter.pending),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+                        );
+                      }
                   ),
 
                   const SizedBox(height: 25),

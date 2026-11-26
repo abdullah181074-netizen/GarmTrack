@@ -28,12 +28,16 @@ class Stats{
 class ProductionScreen extends StatefulWidget{
 
   final String adminGarmentsName;
+
+  final dynamic initialFilter;
+  final bool showBackButton;
   //final bool showAppBar;
 
   const ProductionScreen({
     super.key,
     required this.adminGarmentsName,
-    //this.showAppBar = true,
+    this.initialFilter,
+    this.showBackButton = false,
   });
 
 
@@ -47,11 +51,21 @@ class ProductionScreenState extends State<ProductionScreen>{
 
   final searchController = TextEditingController();
   String searchQuery = '';
-  ProductionFilter filter = ProductionFilter.all;
+
 
   //new add
   bool selectionMode = false;
   final Set<String> selectedOrderKeys = {};
+
+
+
+  late ProductionFilter filter;
+
+  @override
+  void initState(){
+    super.initState();
+    filter = widget.initialFilter ?? ProductionFilter.all;
+  }
 
 
   @override
@@ -240,6 +254,27 @@ class ProductionScreenState extends State<ProductionScreen>{
     return Scaffold(
 
       backgroundColor: Colors.grey.shade100,
+
+
+      appBar: widget.showBackButton
+        ? AppBar(
+        backgroundColor: primaycolor,
+        foregroundColor: Colors.white,
+        elevation: 0,
+
+        title: const Text(
+          'Production',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+
+        centerTitle: true,
+
+        leading: IconButton(
+            onPressed: ()=> Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back),
+        ),
+      )
+      : null,
 
       body: ValueListenableBuilder<int>(
           valueListenable: WorkerDatabase.changes,
@@ -521,11 +556,18 @@ class ProductionScreenState extends State<ProductionScreen>{
     final worker = WorkerDatabase.findWorker(order.workerId);
     final overdue = order.isOverdue;
 
+    final isSelected = selectedOrderKeys.contains(orderKey(order));
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+
+        border: Border.all(
+          color: isSelected ? primaycolor : Colors.grey.shade200,
+          width: isSelected ? 1.8 : 1.0,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
@@ -539,6 +581,8 @@ class ProductionScreenState extends State<ProductionScreen>{
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
+
+          onLongPress: ()=> toggleSelection(order),
           onTap: ()=> showDetails(order),
           child: Padding(
               padding: const EdgeInsets.all(14),
@@ -548,6 +592,17 @@ class ProductionScreenState extends State<ProductionScreen>{
               children: [
                 Row(
                   children: [
+
+                    if(selectionMode)...[
+                      Checkbox(
+                          value: isSelected,
+                          activeColor: primaycolor,
+                          visualDensity: VisualDensity.compact,
+                          onChanged: (_)=> toggleSelection(order),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -626,7 +681,9 @@ class ProductionScreenState extends State<ProductionScreen>{
                         ),
                     ),
 
-                    actionButton(order),
+                    //actionButton(order),
+
+                    if(!selectionMode) actionButton(order),
                   ],
                 ),
               ],

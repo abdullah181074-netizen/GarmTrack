@@ -141,11 +141,6 @@ class Home extends StatefulWidget {
 }
 
 class HomeScreenState extends State<Home> {
-  /*int inProductionCount = 1000;
-  int completeCount = 700;
-  int pendingCount = 300;
-
-   */
 
 
   String fmtCount(double value){
@@ -415,26 +410,13 @@ class HomeScreenState extends State<Home> {
               ),
             ),
 
-            // MAIN PAGE BODY CONTENT
+
             // MAIN PAGE BODY CONTENT
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
-                  /*
-                  const SizedBox(height: 1),
-
-                  const Text(
-                    "Here's your business overview for today.",
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.black,
-                    ),
-                  ),
-
-                   */
 
                   const SizedBox(height: 10),
 
@@ -901,7 +883,7 @@ class HomeScreenState extends State<Home> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Icon(icon, color: iconColor, size: 20),
+            Icon(icon, color: iconColor, size: 25),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

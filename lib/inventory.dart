@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'workers.dart';
 
 class InventoryItem{
 
@@ -27,6 +28,13 @@ class InventoryItem{
 });
 
   int get totalQty => storeQty + godownQty + factoryQtyy;
+}
+
+
+class StockCredit{
+  final String itemId;
+  final int dozens;
+  StockCredit(this.itemId, this.dozens);
 }
 
 

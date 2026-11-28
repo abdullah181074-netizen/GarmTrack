@@ -681,8 +681,6 @@ class ProductionScreenState extends State<ProductionScreen>{
                         ),
                     ),
 
-                    //actionButton(order),
-
                     if(!selectionMode) actionButton(order),
                   ],
                 ),

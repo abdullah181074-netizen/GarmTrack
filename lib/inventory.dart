@@ -61,6 +61,40 @@ class InventoryDatabase{
   }
 
 
+  static void addFactoryStock({
+    required String batchNo,
+    required String name,
+    required String size,
+    required int dozens,
+}){
+
+    if(dozens <= 0)
+      return;
+
+    //if already added , never added twice
+    if(credits.containsKey(batchNo))
+      return;
+
+    InventoryItem? item = find(name , size);
+
+    if(item == null){
+      item = InventoryItem(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          name: name.trim(),
+          size: size.trim().isEmpty? 'N/A' : size.trim(),
+          category: 'Production',
+          storeQty: 0,
+          godownQty: 0,
+          factoryQtyy: 0
+      );
+      items.add(item);
+    }
+
+
+    item.factoryQtyy += dozens;
+    credits[batchNo] = StockCredit(item.id, dozens);
+  }
+
 }
 
 

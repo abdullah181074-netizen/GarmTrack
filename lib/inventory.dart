@@ -134,11 +134,30 @@ class InventoryDatabase{
     }
 
     return null;
-
-
-
   }
 
+
+  static void syncWithProduction(){
+    final completed = WorkerDatabase.assignedOrders.where((o) => o.isCompleted).toList();
+
+    final completedBatches = completed.map((o)=> o.batchNo).toSet();
+
+    for(final batchNo in credits.keys.toList()){
+      if(!completedBatches.contains(batchNo)){
+        removeFactoryStock(batchNo);
+      }
+    }
+
+
+    for(final o in completed){
+      addFactoryStock(
+          batchNo: o.batchNo,
+          name: o.productName,
+          size: o.size,
+          dozens: o.quantityDozen.round(),
+      );
+    }
+  }
 }
 
 

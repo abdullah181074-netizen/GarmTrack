@@ -95,6 +95,50 @@ class InventoryDatabase{
     credits[batchNo] = StockCredit(item.id, dozens);
   }
 
+
+
+  static String? removeFactoryStock(String batchNo){
+    final credit = credits.remove(batchNo);
+
+    if(credit == null)
+      return null;
+
+
+    InventoryItem? item;
+    for(final i in items){
+      if(i.id == credit.itemId){
+        item = i;
+        break;
+      }
+    }
+
+    if(item == null) return null;
+
+    int left = credit.dozens;
+
+    final fromFactory = left < item.factoryQtyy ? left: item.factoryQtyy;
+    item.factoryQtyy -= fromFactory;
+    left -= fromFactory;
+
+
+    final fromGodown = left < item.godownQty ? left : item.godownQty;
+    item.godownQty -= fromGodown;
+    left -= fromGodown;
+
+    final fromStrore = left < item.storeQty ? left : item.storeQty;
+    item.storeQty -= fromStrore;
+
+
+    if(item.totalQty == 0 && item.category == 'Production'){
+      items.remove(item);
+    }
+
+    return null;
+
+
+
+  }
+
 }
 
 

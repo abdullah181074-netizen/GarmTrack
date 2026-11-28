@@ -39,6 +39,32 @@ class StockCredit{
 
 
 
+class InventoryDatabase{
+
+  static final List<InventoryItem> items = [];
+
+  static final Map<String , StockCredit> credits = {};
+
+
+  static InventoryItem ? find(String name , String size){
+    final n = name.trim().toLowerCase();
+    final s = size.trim().toLowerCase();
+
+
+    for(final item in items){
+      if(item.name.trim().toLowerCase() == n && item.size.trim().toLowerCase() == s){
+        return item;
+      }
+    }
+
+    return null;
+  }
+
+
+}
+
+
+
 class InventoryScreen extends StatefulWidget{
 
   const InventoryScreen({super.key});

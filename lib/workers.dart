@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
+import 'notification.dart';
 
 
 class Worker{
@@ -409,6 +410,15 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
           assignedDate: DateTime.now(),
         ),
+      );
+
+
+      NotificationDatabase.add(
+          type: NotificationType.update,
+          target: NotificationTarget.workers,
+          icon: Icons.assignment_turned_in_outlined,
+          title: 'New Order Assigned ($batchNo)',
+          message: '${_productNameController.text.trim()} (${_quantityController.text.trim()} Dozen) assigned to ${widget.worker.name}.',
       );
 
 
@@ -1004,3 +1014,6 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
     );
   }
 }
+
+
+//saveOrder()

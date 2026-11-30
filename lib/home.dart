@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:image_picker/image_picker.dart';
 import 'production.dart';
 import 'workers.dart';
+import 'notification.dart';
 
 
 
@@ -372,7 +373,12 @@ class HomeScreenState extends State<Home> {
                               color: Colors.transparent,
                               child: InkWell(
                                 onTap: () {
-                                  print("Notification Button Clicked!");
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (context) => const NotificationScreen(),
+                                    ),
+                                  );
                                 },
                                 borderRadius: BorderRadius.circular(10),
                                 child: Stack(

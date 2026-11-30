@@ -230,6 +230,14 @@ class ProductionScreenState extends State<ProductionScreen>{
   void setCompleted(AssignedOrder order , bool completed){
     WorkerDatabase.setCompleted(order, completed);
 
+    NotificationDatabase.add(
+        type: completed ? NotificationType.update : NotificationType.reminder,
+        target: NotificationTarget.production,
+        icon: completed ? Icons.check_circle_outline : Icons.schedule,
+        title: completed ? '${order.batchNo} Completed' : '${order.batchNo} Back to Pending',
+        message: '${order.productName} (${order.quantity} Dozen) status Updated.',
+    );
+
     ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -1104,3 +1112,6 @@ class ArchivedOrdersScreen extends StatelessWidget {
     );
   }
 }
+
+
+//WorkerDatabase.setCompleted(order, completed);

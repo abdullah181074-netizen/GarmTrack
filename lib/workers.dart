@@ -1014,6 +1014,3 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
     );
   }
 }
-
-
-//saveOrder()

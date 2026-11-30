@@ -59,12 +59,15 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
   @override
   Widget build(BuildContext context){
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     final filteredProducts = globalSavedProducts.where((product){
       return product.productName.toLowerCase().contains(searchQuery.toLowerCase());
     }).toList();
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 20),
 
@@ -93,7 +96,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
             //searchBar Container
 
             Container(
-              color: Colors.white,
+              color: Theme.of(context).cardColor,
 
               padding: const EdgeInsets.all(16.0),
 
@@ -101,12 +104,12 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
                 onChanged: (val) => setState(()=> searchQuery = val),
                 decoration: InputDecoration(
                   hintText: "Search Product...",
-                  hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+                  hintStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade500, fontSize: 14),
                   prefixIcon: Icon(Icons.search, color: Colors.grey.shade600),
 
                   filled: true,
 
-                  fillColor: Colors.grey.shade100,
+                  fillColor: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
 
                   contentPadding: const EdgeInsets.symmetric(vertical: 0),
 
@@ -124,7 +127,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
              ),
             ),
 
-            const Divider(height: 1, color: Colors.black12),
+            Divider(height: 1, color: Colors.grey.withOpacity(0.15)),
 
             //Saved Product list
 
@@ -133,7 +136,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
                   child: Text(
                     "No Product Cost Found",
 
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
+                    style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 15),
                   ),
                 ):
                     ListView.builder(
@@ -147,9 +150,9 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
                           return Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: Theme.of(context).cardColor,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.grey.shade200),
+                              border: Border.all(color: Colors.grey.withOpacity(0.15)),
 
                               boxShadow: [
                                 BoxShadow(
@@ -166,7 +169,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
 
                               title: Text(
                                 product.productName,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: onSurface),
                               ),
 
                               subtitle: Padding(
@@ -174,7 +177,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
 
                                 child: Text(
                                   "Quantity: ${product.totalQuantity} pcs",
-                                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                  style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 12),
                                 ),
                               ),
 
@@ -187,7 +190,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
 
                                 child: Text(
                                   "Cost Per Pis: ৳${product.costPerPis.toStringAsFixed(1)}",
-                                  style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold, fontSize: 13),
+                                  style: TextStyle(color: isDark ? primaryColor : Colors.black87, fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                               ),
 
@@ -351,18 +354,21 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
   @override
   Widget build(BuildContext context){
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).cardColor,
 
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: primaryColor,
         elevation: 0.5,
-        title: const Text(
+        title:  Text(
           "Cost Calculator",
-          style: TextStyle(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(color: onSurface, fontSize: 18, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
 
       body: SafeArea(
@@ -376,18 +382,18 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: Theme.of(context).dividerColor),
                   ),
 
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
-                      const Text(
+                      Text(
                         "Product Information",
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: onSurface),
                       ),
 
                       const SizedBox(height: 12),
@@ -397,7 +403,7 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                         decoration: InputDecoration(
                           labelText: "Product Name",
                           filled: true,
-                          fillColor: Colors.grey.shade50,
+                          fillColor: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
 
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -418,7 +424,7 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                           labelText: "Total Quantity (Pcs)",
 
                           filled: true,
-                          fillColor: Colors.grey.shade50,
+                          fillColor: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
 
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -441,12 +447,12 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
 
                   children: [
 
-                    const Text(
+                    Text(
                         "Cost BreakDown",
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: onSurface,
                         ),
                     ),
 
@@ -482,14 +488,14 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                   padding: const EdgeInsets.all(24),
 
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: Theme.of(context).dividerColor),
                   ),
 
                   child: Center(
                     child: Text("No cost items added yet. Tap '+ Add Cost Item' to start.",
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                    style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade500, fontSize: 13),
                     ),
                   ),
                 )
@@ -514,11 +520,11 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
 
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: Theme.of(context).cardColor,
 
                             borderRadius: BorderRadius.circular(12),
 
-                            border: Border.all(color: Colors.grey.shade200),
+                            border: Border.all(color: Theme.of(context).dividerColor),
                           ),
 
                           child: Row(
@@ -573,7 +579,7 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                   padding: const EdgeInsets.all(18),
 
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDDF5E8),
+                    color: isDark ? primaryColor.withOpacity(0.16) : const Color(0xFFDDF5E8),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: primaryColor.withOpacity(0.3)),
                   ),
@@ -584,11 +590,11 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                         children: [
-                          const Text(
+                          Text(
                             "Total Manufacturing Cost: ",
                             style: TextStyle(
                               fontSize: 14,
-                              color: Colors.black87,
+                              color: onSurface,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -596,7 +602,7 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
 
                           Text(
                             "৳ ${totalCost.toStringAsFixed(2)}",
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface),
                           ),
                         ],
                       ),
@@ -685,13 +691,6 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                       ),
                   ),
                 )
-
-
-
-
-
-
-
               ],
             )
           )
@@ -711,16 +710,20 @@ class ProductDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF15966A);
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).cardColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: primaryColor,
         elevation: 0.5,
         title: Text(
           product.productName,
-          style: const TextStyle(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.bold),
+          style: const TextStyle(color: Colors.black87, fontSize: 22, fontWeight: FontWeight.bold),
         ),
-        iconTheme: const IconThemeData(color: Colors.black87),
+        centerTitle: true,
+        iconTheme: IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -731,7 +734,7 @@ class ProductDetailScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDF5E8),
+                  color: isDark ? primaryColor.withOpacity(0.16) : const Color(0xFFDDF5E8),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: primaryColor.withOpacity(0.3)),
                 ),
@@ -741,7 +744,7 @@ class ProductDetailScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text("Total Production Qty:", style: TextStyle(fontWeight: FontWeight.w500)),
-                        Text("${product.totalQuantity} Pcs", style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text("${product.totalQuantity} Pcs", style: TextStyle(fontWeight: FontWeight.bold , color: onSurface)),
                       ],
                     ),
                     const Divider(height: 16),
@@ -749,7 +752,7 @@ class ProductDetailScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text("Total Cost:", style: TextStyle(fontWeight: FontWeight.w500)),
-                        Text("৳ ${product.totalCost.toStringAsFixed(2)}", style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text("৳ ${product.totalCost.toStringAsFixed(2)}", style: TextStyle(fontWeight: FontWeight.bold , color: onSurface)),
                       ],
                     ),
                     const Divider(height: 16),
@@ -757,16 +760,16 @@ class ProductDetailScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text("Cost Per Piece:", style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor)),
-                        Text("৳ ${product.costPerPis.toStringAsFixed(2)}", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: primaryColor)),
+                        Text("৳ ${product.costPerPis.toStringAsFixed(2)}", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: primaryColor)),
                       ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 "Cost Breakdown Details",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface),
               ),
               const SizedBox(height: 10),
               ListView.builder(
@@ -779,15 +782,15 @@ class ProductDetailScreen extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                        Text("৳ ${item.amount.toStringAsFixed(2)}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
+                        Text(item.name, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: onSurface)),
+                        Text("৳ ${item.amount.toStringAsFixed(2)}", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: onSurface)),
                       ],
                     ),
                   );

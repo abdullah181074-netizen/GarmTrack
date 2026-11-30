@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'workers.dart';
+import 'settings.dart';
 
 class InventoryItem{
 
@@ -177,7 +178,27 @@ class InventoryScreenState extends State<InventoryScreen>{
 
 
 
-  List<InventoryItem> inventoryList = [];
+  List<InventoryItem> get inventoryList => InventoryDatabase.items;
+
+
+  @override
+  void initState(){
+    super.initState();
+
+    WorkerDatabase.changes.addListener(onProductionChanged);
+  }
+
+
+  void onProductionChanged(){
+    if(mounted) setState(() {});
+  }
+
+
+  @override
+  void dispose(){
+    WorkerDatabase.changes.removeListener(onProductionChanged);
+    super.dispose();
+  }
 
 
   List<InventoryItem> get FilteredItems{
@@ -289,9 +310,16 @@ class InventoryScreenState extends State<InventoryScreen>{
 
     const primaryColor = Color(0xFF15966A);
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
+    //pull tha lasest completed / pending orders
+    InventoryDatabase.syncWithProduction();
+
     return Scaffold(
 
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       floatingActionButton: Padding(
           padding: const EdgeInsets.only(bottom: 20),
@@ -316,7 +344,7 @@ class InventoryScreenState extends State<InventoryScreen>{
               //Search and section filter bar
 
               Container(
-                color: Colors.white,
+                color: Theme.of(context).cardColor,
                 padding: const EdgeInsets.all(16.0),
 
                 child: Column(
@@ -326,13 +354,12 @@ class InventoryScreenState extends State<InventoryScreen>{
 
                       decoration: InputDecoration(
                         hintText: "Search name or size...",
-                        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+                        hintStyle: TextStyle(color: isDark? Colors.grey.shade400 : Colors.grey.shade500, fontSize: 14),
 
-
-                        prefixIcon: Icon(Icons.search, color: Colors.grey.shade600),
+                        prefixIcon: Icon(Icons.search, color: isDark? Colors.grey.shade400 : Colors.grey.shade600),
 
                         filled: true,
-                        fillColor: Colors.grey.shade100,
+                        fillColor: isDark ? const Color(0xFF2A2A2A) : Colors.grey.shade100,
 
                         contentPadding: const EdgeInsets.symmetric(vertical: 0),
 
@@ -408,14 +435,17 @@ class InventoryScreenState extends State<InventoryScreen>{
 
     final isSelected = selectedSedtion == label;
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Expanded(
         child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3.0),
 
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: isSelected ? primaryColor : Colors.grey.shade100,
-                foregroundColor: isSelected ? Colors.white : Colors.black87,
+                backgroundColor: isSelected ? primaryColor : (isDark ? const Color(0xFF2A2A2A): Colors.grey.shade100),
+                foregroundColor: isSelected ? Colors.white : onSurface,
                 elevation: 0,
 
                 shape: RoundedRectangleBorder(
@@ -441,14 +471,17 @@ class InventoryScreenState extends State<InventoryScreen>{
 
   Widget buildInventoryCard(InventoryItem item , Color primaryColor){
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
 
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: Theme.of(context).dividerColor),
 
         boxShadow: [
           BoxShadow(
@@ -473,9 +506,9 @@ class InventoryScreenState extends State<InventoryScreen>{
               width: 50,
               height: 50,
               fit: BoxFit.cover,
-              errorBuilder: (context, error , stackTrace) => buildImagePlaceholder(),
+              errorBuilder: (context, error , stackTrace) => buildImagePlaceholder(context),
             )
-                :buildImagePlaceholder(),
+                :buildImagePlaceholder(context),
           ),
 
 
@@ -511,15 +544,15 @@ class InventoryScreenState extends State<InventoryScreen>{
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
 
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
+                              color: isDark? const Color(0xFF2c2c2c) : Colors.grey.shade200,
 
                               borderRadius: BorderRadius.circular(6),
                             ),
 
                             child: Text(
                               "Size: ${item.size}",
-                              style: const TextStyle(
-                                color: Colors.black87,
+                              style: TextStyle(
+                                color: onSurface,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -669,15 +702,18 @@ class InventoryScreenState extends State<InventoryScreen>{
   }
 
 
-  Widget buildImagePlaceholder(){
+  Widget buildImagePlaceholder(BuildContext context){
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       width: 50,
       height: 50,
 
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: isDark? const  Color(0xFF2A2A2A) : Colors.grey.shade100,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: const Icon(Icons.image_outlined, color: Colors.grey, size: 24),
     );
@@ -737,12 +773,15 @@ class InventoryScreenState extends State<InventoryScreen>{
 
     final TextEditingController amountController = TextEditingController();
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
 
     showModalBottomSheet(
         context: context,
 
         isScrollControlled: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).cardColor,
 
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -769,19 +808,19 @@ class InventoryScreenState extends State<InventoryScreen>{
                         children: [
                           Text(
                             "Transfer Stock: ${item.name}",
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface),
                           ),
 
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8 , vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
+                              color: isDark? const Color(0xFF2C2C2C) : Colors.grey.shade200,
                               borderRadius: BorderRadius.circular(6),
                             ),
 
                             child: Text(
                               "Size: ${item.size}",
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: onSurface),
                             ),
                           ),
                         ],
@@ -935,6 +974,9 @@ class InventoryScreenState extends State<InventoryScreen>{
 
         return StatefulBuilder(
             builder: (context, setDialogState){
+
+              final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
               return AlertDialog(
                 title: const Text("Add New Product"),
                 content: SingleChildScrollView(
@@ -962,9 +1004,9 @@ class InventoryScreenState extends State<InventoryScreen>{
                           width: double.infinity,
 
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
+                            color: isDark ? const Color(0xFF2A2A2A) : Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.grey.shade300),
+                            border: Border.all(color: Theme.of(context).dividerColor),
                           ),
 
                           child: selectedImagePath !=null

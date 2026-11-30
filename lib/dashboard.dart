@@ -6,6 +6,7 @@ import 'workers.dart';
 import 'inventory.dart';
 import 'cost_calculator.dart';
 import 'production.dart';
+import 'settings.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -33,6 +34,7 @@ class _DashboardState extends State<Dashboard> {
       const InventoryScreen(),
       Order(saveDetails: detailsobject),
       ProductionScreen(adminGarmentsName: 'Al Selim Garments'),
+      const SettingsScreen(),
     ];
   }
 
@@ -93,7 +95,7 @@ class _DashboardState extends State<Dashboard> {
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               color: isSelected
                   ? const Color(0xFF15966A)
-                  : Colors.black87,
+                  : Theme.of(context).colorScheme.onSurface,    //for darkMode
             ),
           ),
         ],
@@ -103,8 +105,10 @@ class _DashboardState extends State<Dashboard> {
 
   @override
   Widget build(BuildContext context) {
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       // CRITICAL: Extends body behind the bottom nav bar so content shows through the blur
       extendBody: true,
@@ -134,7 +138,9 @@ class _DashboardState extends State<Dashboard> {
               ? 'Stock'
               : selectedIndex ==4
               ?'Add Product Details'
-              :'Production',
+              : selectedIndex == 5
+              ? 'Production'
+              : 'Settings',
 
           style: const TextStyle(
             color: Colors.white,
@@ -157,10 +163,14 @@ class _DashboardState extends State<Dashboard> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.10), // Semi-transparent glass tint
+                color: isDark
+                    ? Colors.grey.shade900.withOpacity(0.10)
+                    : Colors.white.withOpacity(0.10),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.4),
+                  color: isDark
+                    ? Colors.white.withOpacity(0.18)
+                    : Colors.white.withOpacity(0.4),
                   width: 1.2,
                 ),
                 boxShadow: [
@@ -196,7 +206,7 @@ class _DashboardState extends State<Dashboard> {
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF15966A),
+                              color: Colors.green,
                             ),
                           ),
                           const SizedBox(width: 3),
@@ -238,7 +248,7 @@ class _DashboardState extends State<Dashboard> {
                           _navItem(Icons.add_circle, 'Add Details', 4),
                           _navItem(Icons.factory, 'Production', 5),
                           //_navItem(Icons.person_add_alt_1, 'Customer', 6),
-                          _navItem(Icons.settings, 'Settings', 7),
+                          _navItem(Icons.settings, 'Settings', 6),
                         ],
                       ),
                     ),

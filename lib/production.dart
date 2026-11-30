@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'workers.dart';
-
+import 'settings.dart';
 
 const Color primaycolor = Color(0xFF15966A);
 const Color pendingColor = Color(0xFFE53935);
@@ -60,6 +60,8 @@ class ProductionScreenState extends State<ProductionScreen>{
 
 
   late ProductionFilter filter;
+
+  Color? get onSurface => null;
 
   @override
   void initState(){
@@ -251,9 +253,12 @@ class ProductionScreenState extends State<ProductionScreen>{
   @override
   Widget build(BuildContext context){
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color surfacebg = Theme.of(context).scaffoldBackgroundColor;
+
     return Scaffold(
 
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: surfacebg,
 
 
       appBar: widget.showBackButton
@@ -338,6 +343,10 @@ class ProductionScreenState extends State<ProductionScreen>{
 
 
   Widget buildTopActionBar(List<AssignedOrder> activeBase, int archivedCount) {
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     if (selectionMode) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -397,8 +406,8 @@ class ProductionScreenState extends State<ProductionScreen>{
           icon: const Icon(Icons.checklist, size: 17),
           label: const Text('Select Orders'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.black87,
-            backgroundColor: Colors.white,
+            foregroundColor: onSurface,
+            backgroundColor: Theme.of(context).cardColor,
             side: BorderSide(color: Colors.grey.shade300),
             minimumSize: const Size(0, 36),
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -413,7 +422,7 @@ class ProductionScreenState extends State<ProductionScreen>{
           label: Text('Moved ($archivedCount)'),
           style: OutlinedButton.styleFrom(
             foregroundColor: primaycolor,
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).cardColor,
             side: BorderSide(color: primaycolor.withOpacity(0.4)),
             minimumSize: const Size(0, 36),
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -430,10 +439,12 @@ class ProductionScreenState extends State<ProductionScreen>{
   Widget buildProgressCard(Stats s){
     final percent = (s.progess * 100).round();
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
       ),
 
@@ -464,7 +475,7 @@ class ProductionScreenState extends State<ProductionScreen>{
             child: LinearProgressIndicator(
               value: s.progess,
               minHeight: 8,
-               backgroundColor: Colors.grey.shade200,
+               backgroundColor: isDark? Colors.white12: Colors.grey.shade200,
               valueColor: const AlwaysStoppedAnimation<Color>(primaycolor),
             ),
           ),
@@ -472,7 +483,7 @@ class ProductionScreenState extends State<ProductionScreen>{
           const SizedBox(height: 8),
           Text(
             '${fmt(s.done)} of ${fmt(s.total)} dozen Completed',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 12, color: isDark? Colors.grey.shade400 : Colors.grey.shade600),
           ),
         ],
       ),
@@ -481,12 +492,15 @@ class ProductionScreenState extends State<ProductionScreen>{
 
 
   Widget buildSearchField(){
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return TextField(
       controller: searchController,
       onChanged: (value) => setState(()=> searchQuery = value),
       decoration: InputDecoration(
         hintText: 'Search Here',
-        hintStyle: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+        hintStyle: TextStyle(fontSize: 14, color: isDark? Colors.grey.shade400: Colors.grey.shade500),
         prefixIcon: const Icon(Icons.search ,color: Colors.grey),
         suffixIcon: searchQuery.isEmpty
           ? null
@@ -500,7 +514,7 @@ class ProductionScreenState extends State<ProductionScreen>{
         ),
 
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Theme.of(context).cardColor,
         contentPadding: const EdgeInsets.symmetric(vertical: 0),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -529,6 +543,8 @@ class ProductionScreenState extends State<ProductionScreen>{
   Widget filterChip(String label , int count , ProductionFilter value){
     final selected = filter == value;
 
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return GestureDetector(
       onTap: ()=> setState(()=> filter = value),
       child: AnimatedContainer(
@@ -536,7 +552,7 @@ class ProductionScreenState extends State<ProductionScreen>{
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
 
           decoration: BoxDecoration(
-            color: selected ? primaycolor : Colors.white,
+            color: selected ? primaycolor : Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(20),
           ),
 
@@ -545,7 +561,7 @@ class ProductionScreenState extends State<ProductionScreen>{
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : Colors.black87,
+            color: selected ? Colors.white : onSurface,
           ),
         ),
       ),
@@ -556,16 +572,19 @@ class ProductionScreenState extends State<ProductionScreen>{
     final worker = WorkerDatabase.findWorker(order.workerId);
     final overdue = order.isOverdue;
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     final isSelected = selectedOrderKeys.contains(orderKey(order));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
 
         border: Border.all(
-          color: isSelected ? primaycolor : Colors.grey.shade200,
+          color: isSelected ? primaycolor : Theme.of(context).dividerColor,
           width: isSelected ? 1.8 : 1.0,
         ),
         boxShadow: [
@@ -606,7 +625,7 @@ class ProductionScreenState extends State<ProductionScreen>{
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: isDark? const Color(0xFF2A2A2A) : Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(8),
                       ),
 
@@ -616,7 +635,7 @@ class ProductionScreenState extends State<ProductionScreen>{
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.5,
-                          color: Colors.grey.shade700,
+                          color: isDark? Colors.grey.shade300 : Colors.grey.shade700,
                         ),
                       ),
                     ),
@@ -632,10 +651,10 @@ class ProductionScreenState extends State<ProductionScreen>{
 
                 Text(
                   order.productName,
-                  style:const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: onSurface,
                   ),
                 ),
 
@@ -643,7 +662,7 @@ class ProductionScreenState extends State<ProductionScreen>{
 
                 Text(
                   'Size: ${order.size}',
-                  style: TextStyle(fontSize: 13, color: Colors.blue.shade700),
+                  style: TextStyle(fontSize: 13, color: isDark? Colors.blue.shade300 : Colors.blue.shade700),
                 ),
 
 
@@ -719,7 +738,9 @@ class ProductionScreenState extends State<ProductionScreen>{
 
   Widget infoChip(IconData icon , String text , {Color ? color}){
 
-    final c = color ?? Colors.grey.shade700;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final c = color ?? (isDark ? Colors.grey.shade300 : Colors.grey.shade700);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -783,10 +804,14 @@ class ProductionScreenState extends State<ProductionScreen>{
     final dateTimeFormat = DateFormat('dd/MM/yyyy, hh:mm a');
     final markDone = !order.isCompleted;
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     showModalBottomSheet(
       context : context,
       isScrollControlled : true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).cardColor,
       shape : const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -804,7 +829,7 @@ class ProductionScreenState extends State<ProductionScreen>{
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: isDark? Colors.grey.shade700 : Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -820,7 +845,7 @@ class ProductionScreenState extends State<ProductionScreen>{
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                        color: Colors.grey.shade600,
+                        color: isDark? Colors.grey.shade400 : Colors.grey.shade600,
                       ),
                     ),
 
@@ -918,7 +943,7 @@ class ProductionScreenState extends State<ProductionScreen>{
               child: Text(
                 value,
                 style: TextStyle(
-                  color: valueColor ?? Colors.black87,
+                  color: valueColor ?? onSurface,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -935,6 +960,8 @@ class ProductionScreenState extends State<ProductionScreen>{
 
   Widget buildEmptyState(bool noOrdersAtAll){
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48 , horizontal: 32),
 
@@ -943,7 +970,7 @@ class ProductionScreenState extends State<ProductionScreen>{
           Icon(
             noOrdersAtAll ? Icons.inventory_2_outlined :  Icons.search_off,
             size: 56,
-            color: Colors.grey.shade400,
+            color: isDark? Colors.grey.shade600 : Colors.grey.shade400,
           ),
 
           const SizedBox(height: 12),
@@ -954,7 +981,7 @@ class ProductionScreenState extends State<ProductionScreen>{
                   : 'Try a different Search or filter.',
 
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade600 , fontSize: 13),
+            style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600 , fontSize: 13),
           ),
         ],
       ),
@@ -984,8 +1011,12 @@ class ArchivedOrdersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: primaycolor,
         foregroundColor: Colors.white,
@@ -999,7 +1030,7 @@ class ArchivedOrdersScreen extends StatelessWidget {
             return Center(
               child: Text(
                 'No orders moved here yet.',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 14),
               ),
             );
           }
@@ -1015,9 +1046,9 @@ class ArchivedOrdersScreen extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

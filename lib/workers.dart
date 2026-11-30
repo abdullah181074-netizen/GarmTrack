@@ -1,5 +1,4 @@
 import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
@@ -178,9 +177,13 @@ class WorkerScreenState extends State<WorkerScreen>{
         worker.sector.toLowerCase().contains(searchQuery.toLowerCase()))
         .toList();
 
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
 
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Theme.of(context).cardColor,
 
       body: Column(
         children: [
@@ -199,11 +202,11 @@ class WorkerScreenState extends State<WorkerScreen>{
                 prefixIcon: const Icon(Icons.search, color: Colors.grey),
                 filled: true,
 
-                fillColor: Colors.white,
+                fillColor: isDark ? const Color(0xFF262626) : Colors.grey.shade100,
 
-                focusColor: Colors.white,
+                focusColor: Theme.of(context).cardColor,
 
-                hoverColor: Colors.grey.shade50,
+                hoverColor: isDark ? const Color(0xFF2A2A2A) : Colors.grey.shade200,
 
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
 
@@ -236,13 +239,13 @@ class WorkerScreenState extends State<WorkerScreen>{
 
                    decoration: BoxDecoration(
 
-                     color: Colors.white,
+                     color: isDark ? const Color(0xFF262626): Colors.grey.shade100,    //242
 
                      borderRadius: BorderRadius.circular(12),
 
                      boxShadow: [
                        BoxShadow(
-                         color: Colors.black.withOpacity(0.01),
+                         color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
                          blurRadius: 6,
                          offset: const Offset(0,2),
                        ),
@@ -255,8 +258,8 @@ class WorkerScreenState extends State<WorkerScreen>{
                      title: Text(
                        worker.name,
 
-                       style: const TextStyle(
-                         color: Colors.black87,
+                       style:  TextStyle(
+                         color: onSurface,
                          fontWeight: FontWeight.bold,
                          fontSize: 16,
                        ),
@@ -271,7 +274,7 @@ class WorkerScreenState extends State<WorkerScreen>{
                            children: [
                              Text(
                                'ID: ${worker.id}',
-                               style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                               style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 12),
                              ),
                            ],
                          ),
@@ -434,9 +437,12 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
   @override
   Widget build(BuildContext context){
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
 
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
         appBar: AppBar(
 
@@ -466,7 +472,7 @@ class AssignProductScreenState extends State<AssignProductScreen>{
                 children: [
                   Text(
                     'Sector: ${widget.worker.sector} (${widget.worker.id})',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
+                    style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 15),
                   ),
 
                   InkWell(
@@ -562,7 +568,7 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
                   filled: true,
 
-                  fillColor: Colors.grey.shade100,
+                  fillColor: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
 
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -611,8 +617,6 @@ class AssignProductScreenState extends State<AssignProductScreen>{
             ],
           )
         )
-
-
     );
   }
 
@@ -639,6 +643,8 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
           final bool isOverlimit = maxLength != null && currentLength > maxLength;
 
+          final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
 
           return Column(
 
@@ -663,7 +669,7 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
               filled:  true,
 
-              fillColor: Colors.grey.shade100,
+              fillColor: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
 
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -687,9 +693,12 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
 
   Widget buildFormLabel(String text) {
+
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8, left: 4),
-      child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87)),
+      child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: onSurface)),
     );
   }
 
@@ -764,7 +773,7 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
             children: [
               Text(
                 '${dateFormat.format(range.start)} -> ${dateFormat.format(range.end)}',
-                style: TextStyle(color: Colors.grey.shade600),
+                style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade400 : Colors.grey.shade600),
               ),
 
 
@@ -802,17 +811,20 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
 
   Widget build(BuildContext context){
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     List<AssignedOrder> workerOrder = WorkerDatabase.assignedOrders.where((order) => order.workerId == widget.worker.id).toList();
 
     return Scaffold(
 
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: isDark ? Theme.of(context).scaffoldBackgroundColor : Colors.grey.shade50,
       appBar: AppBar(
 
         title: Text('${widget.worker.name}\'s Orders'),
 
-        backgroundColor: Colors.blue.shade50,
-        foregroundColor: Colors.blue.shade700,
+        backgroundColor: isDark ? const Color(0xFF15293E) : Colors.blue.shade50,
+        foregroundColor: isDark ? Colors.blue.shade200 : Colors.blue.shade700,
         elevation: 0,
         centerTitle: true,
       ),
@@ -836,7 +848,7 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
 
               decoration: BoxDecoration(
 
-                color: Colors.white,
+                color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(12),
                // boxShadow:
               ),
@@ -845,82 +857,6 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
                 crossAxisAlignment: CrossAxisAlignment.start,
 
                 children: [
-                  /*Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                    children: [
-
-
-                      Text(
-                        order.productName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      Text(
-                        'Size: ${order.size}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.normal,
-                          color: Colors.blue,
-                        ),
-                      ),
-
-
-
-                      Row(
-
-                        children: [
-
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-
-                            child: Text(
-                              '${order.quantity} Dozen',
-                              style: TextStyle(
-                                color: Colors.blue.shade700,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
-                            ),
-
-                          ),
-
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-
-                            child: Text(
-                              'Total: ৳${order.totalPrice.toStringAsFixed(0)}',
-                              style: TextStyle(
-                                color: Colors.green.shade700,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                          ),
-
-                        ],
-                      ),
-                    ],
-                  ),
-
-                   */
-
 
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -931,14 +867,14 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
                             children: [
                               Text(
                                 order.productName,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface),
                               ),
 
                               const SizedBox(height: 4),
 
                               Text(
                                 'Size: ${order.size}',
-                                style: const TextStyle(fontSize: 14, color: Colors.blue),
+                                style:  TextStyle(fontSize: 14, color: isDark ? Colors.blue.shade300 : Colors.blue),
                               ),
                             ],
                           ),
@@ -951,13 +887,13 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
                           Container(
                             padding: EdgeInsets.symmetric(horizontal: 10 , vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
+                              color: isDark ? Colors.blue.shade900 : Colors.blue.shade50,
                               borderRadius: BorderRadius.circular(8),
                             ),
 
                             child: Text(
                               '${order.quantity} Dozen',
-                              style: TextStyle(color: Colors.blue.shade700, fontWeight: FontWeight.bold , fontSize: 12),
+                              style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade700, fontWeight: FontWeight.bold , fontSize: 12),
                             ),
                           ),
 
@@ -965,13 +901,13 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.green.shade50,
+                              color: isDark ? Colors.green.shade900.withOpacity(0.45) : Colors.green.shade50,
                               borderRadius: BorderRadius.circular(8),
                             ),
 
                             child: Text(
                               'Total: ৳${order.totalPrice.toStringAsFixed(0)}',
-                              style: TextStyle(color: Colors.green.shade700 , fontSize: 12 , fontWeight: FontWeight.w600),
+                              style: TextStyle(color: isDark ? Colors.green.shade200 : Colors.green.shade700 , fontSize: 12 , fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -991,7 +927,7 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
                       Text(
                         'Deadline : ${order.deadline}',
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                           fontSize: 13,
                         ),
                       ),
@@ -1005,7 +941,7 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
                     Text(
                       'Note: ${order.descripton}',
                       style: TextStyle(
-                        color: Colors.grey.shade700,
+                        color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
                         fontSize: 13,
                       ),
                     ),
@@ -1068,6 +1004,3 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
     );
   }
 }
-
-
-//WorkerOrdersScreen

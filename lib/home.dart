@@ -254,8 +254,15 @@ class HomeScreenState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Color surfaceColor = Theme.of(context).scaffoldBackgroundColor;
+
+    final Color  onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: surfaceColor,
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +433,7 @@ class HomeScreenState extends State<Home> {
                     children: [
                       const Text(
                         "Cost Manager",
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                       TextButton(
                         onPressed: () {
@@ -477,10 +484,10 @@ class HomeScreenState extends State<Home> {
                               const SizedBox(width: 14),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
+                                children: [
                                   Text(
                                     "Daily Cost & Receive Manager",
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: onSurface),
                                   ),
                                   SizedBox(height: 2),
                                   Text(
@@ -683,8 +690,10 @@ class HomeScreenState extends State<Home> {
   }
 
   Widget buildErrorPlaceholder() {
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      color: Colors.grey.shade200,
+      color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
       child: const Center(
         child: Icon(Icons.broken_image, color: Colors.grey, size: 40),
       ),
@@ -697,7 +706,7 @@ class HomeScreenState extends State<Home> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -715,10 +724,13 @@ class HomeScreenState extends State<Home> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                   Text(
                     "Customize Banner Images",
                     style: TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   ConstrainedBox(
@@ -868,8 +880,12 @@ class HomeScreenState extends State<Home> {
     required Color bgColor,
     required VoidCallback onTap,
   }) {
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Material(
-      color: bgColor,
+      color: isDark ? iconColor.withOpacity(0.16) : bgColor,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -889,17 +905,21 @@ class HomeScreenState extends State<Home> {
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
+                    color: onSurface,
                   ),
                 ),
+
                 const SizedBox(height: 2),
+
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
+                    color: onSurface,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1093,8 +1113,12 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
   Widget build(BuildContext context){
     const primaryColor = Color(0xFF15966A);
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: primaryColor,
         title: const Text("Daily Financial Manager"),
@@ -1121,14 +1145,14 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                 children: [
-                  const Text(
+                   Text(
                     "Date: ",
-                    style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
+                    style: TextStyle(fontWeight: FontWeight.bold, color: onSurface),
                   ),
 
                   Text(
                     fixedDateString,
-                    style: const TextStyle(fontWeight: FontWeight.bold , color: Colors.black87)
+                    style: TextStyle(fontWeight: FontWeight.bold , color: onSurface),
                   ),
                 ],
               ),
@@ -1147,8 +1171,8 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
                 Expanded(
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: selectedType == 'Cost' ? Colors.red : Colors.grey.shade100,
-                        foregroundColor: selectedType == 'Cost' ? Colors.white : Colors.black87,
+                        backgroundColor: selectedType == 'Cost' ? Colors.red : (isDark ? Colors.grey.shade800 : Colors.grey.shade100),
+                        foregroundColor: selectedType == 'Cost' ? Colors.white : onSurface,
                         elevation: 0,
                       ),
                         onPressed: () => setState(()=> selectedType = 'Cost'),
@@ -1163,8 +1187,8 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
                 child: ElevatedButton(
 
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: selectedType == 'Receive' ? primaryColor : Colors.grey.shade100,
-                    foregroundColor: selectedType == 'Receive' ? Colors.white : Colors.black87,
+                    backgroundColor: selectedType == 'Receive' ? primaryColor : (isDark ? Colors.grey.shade800 : Colors.grey.shade100),
+                    foregroundColor: selectedType == 'Receive' ? Colors.white : onSurface,
                     elevation: 0,
                   ),
                     onPressed: ()=> setState(()=> selectedType = 'Receive'),
@@ -1275,7 +1299,11 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
 
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Theme.of(context).dividerColor),
+              ),
 
               child: Column(
                 children: [
@@ -1332,8 +1360,10 @@ class AllLedgerRecordsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF15966A);
 
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: primaryColor,
         title: const Text("All Saved Records"),
@@ -1358,14 +1388,14 @@ class AllLedgerRecordsScreen extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: Colors.grey.shade50,
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: ExpansionTile(
               title: Text(
                 "Date: ${record.date}",
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: onSurface),
               ),
               subtitle: Text(
                 "Net Balance: ৳${netBalance.toStringAsFixed(2)}",

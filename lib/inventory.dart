@@ -294,6 +294,15 @@ class InventoryScreenState extends State<InventoryScreen>{
 
     });
 
+    NotificationDatabase.add(
+        type: NotificationType.update,
+        target: NotificationTarget.inventory,
+        icon: Icons.swap_horiz,
+        title: 'Stock Transferred ($from → $to)',
+        message:
+                '$amount Dozen of ${item.name} (${item.size}) moved from $from to $to',
+    );
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
           content: Text('Transferred $amount Dozen of ${item.name} (${item.size}) to $to!'),
@@ -1118,3 +1127,6 @@ class InventoryScreenState extends State<InventoryScreen>{
     );
   }
 }
+
+
+//void transferStock

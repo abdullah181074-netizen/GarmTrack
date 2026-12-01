@@ -45,6 +45,8 @@ class NotificationDatabase{
 
   static const int maxItems = 200;
 
+  static bool dotDismissed = false;
+
   static int get unreadCount => items.where((n)=> !n.isRead).length;
 
   static int countOf(NotificationType? type){
@@ -84,6 +86,8 @@ class NotificationDatabase{
       items.removeRange(maxItems, items.length);
     }
 
+    dotDismissed  = false;
+
     notify(defer: true);
 
   }
@@ -104,6 +108,13 @@ class NotificationDatabase{
 
     add(type: type , title: title , message:  message , target: target , icon:  icon);
     return true;
+  }
+
+  static void dismisseDot(){
+    if(dotDismissed) return;
+
+    dotDismissed = true;
+    notify(defer: true);
   }
 
   static void markRead(AppNotification n){
@@ -138,6 +149,11 @@ class NotificationDatabase{
 
   static void clearAll(){
     items.clear();
+    notify();
+  }
+
+  static void toggleRead(AppNotification n) {
+    n.isRead = !n.isRead;
     notify();
   }
 
@@ -262,6 +278,9 @@ class NotificationScreenState extends State<NotificationScreen>{
                   ),
 
                   onTap: () => NotificationDatabase.markRead(n),
+
+                  //onTap: () => NotificationDatabase.toggleRead(n),
+
 
                 ),
               );

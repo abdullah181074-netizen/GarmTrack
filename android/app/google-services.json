@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "956292354894",
+    "project_id": "gramtrack-7ac92",
+    "storage_bucket": "gramtrack-7ac92.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:956292354894:android:b9d31fafeb06966299041f",
+        "android_client_info": {
+          "package_name": "com.example.garmentstrack"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDRUerVdfMH6T_u71qA3WG5Rht14HLG6WY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

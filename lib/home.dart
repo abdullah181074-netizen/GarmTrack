@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'dart:async';
@@ -151,6 +153,42 @@ class HomeScreenState extends State<Home> {
   }
 
 
+   String _garmentsName = 'AL-Selim Garments';
+
+  @override
+  void initState() {
+    super.initState();
+    final initialPage = (infiniteMultiplier ~/ 2) * bannerImages.length;
+    pageController = PageController(initialPage: initialPage);
+    currentBannerIndex = 0;
+    startAutoSlideTImer();
+    _loadGarmentsName();
+  }
+
+
+  Future<void> _loadGarmentsName() async {
+    try{
+      final user = FirebaseAuth.instance.currentUser;
+
+      debugPrint('Current UID: ${user?.uid}');
+
+      if(user == null) return;
+
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+
+      debugPrint('Doc exists : ${doc.exists} , Data: ${doc.data()}');
+
+      final name = doc.data()?['garmentsName']?.toString().trim();
+
+      if(name !=null && name.isNotEmpty && mounted){
+        setState(() {
+          _garmentsName = name;
+        });
+      }
+    } catch (e){
+      debugPrint('Error loading garmentsName: $e');
+    }
+  }
 
 
 
@@ -204,14 +242,7 @@ class HomeScreenState extends State<Home> {
     'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80',
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    final initialPage = (infiniteMultiplier ~/ 2) * bannerImages.length;
-    pageController = PageController(initialPage: initialPage);
-    currentBannerIndex = 0;
-    startAutoSlideTImer();
-  }
+
 
   @override
   void dispose() {
@@ -337,20 +368,11 @@ class HomeScreenState extends State<Home> {
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
-                                  children: const [
-
-                                    /*Text(
-                                      "Welcome Back! 👋 ",
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-
-                                     */
-
+                                  children:  [
                                     Text(
-                                      "AL-Selim Garments",
+                                      _garmentsName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 17,
@@ -372,45 +394,56 @@ class HomeScreenState extends State<Home> {
                             Material(
                               color: Colors.transparent,
                               child: InkWell(
-                                onTap: () {
-                                  Navigator.push(
+                                onTap: () async{
+                                  await Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                         builder: (context) => const NotificationScreen(),
                                     ),
                                   );
+
+                                  NotificationDatabase.markAllRead();
                                 },
                                 borderRadius: BorderRadius.circular(10),
-                                child: Stack(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(7),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.2),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: Colors.white.withOpacity(0.3),
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.notifications_outlined,
-                                        color: Colors.white,
-                                        size: 22,
-                                      ),
-                                    ),
-                                    Positioned(
-                                      right: 7,
-                                      top: 7,
-                                      child: Container(
-                                        width: 7,
-                                        height: 7,
-                                        decoration: const BoxDecoration(
-                                          color: Colors.amber,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+
+                                child: ValueListenableBuilder<int>(
+                                    valueListenable: NotificationDatabase.changes,
+                                    builder: (context , _ , __){
+                                      final bool showYellowDot = !NotificationDatabase.dotDismissed && NotificationDatabase.unreadCount > 0;
+
+                                      return Stack(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(7),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withOpacity(0.2),
+                                              borderRadius: BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: Colors.white.withOpacity(0.3),
+                                              ),
+                                            ),
+                                            child: const Icon(
+                                              Icons.notifications_outlined,
+                                              color: Colors.white,
+                                              size: 22,
+                                            ),
+                                          ),
+                                          if(showYellowDot)
+                                          Positioned(
+                                            right: 7,
+                                            top: 7,
+                                            child: Container(
+                                              width: 7,
+                                              height: 7,
+                                              decoration: const BoxDecoration(
+                                                color: Colors.deepOrangeAccent,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    }
                                 ),
                               ),
                             ),
@@ -1079,9 +1112,12 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
 
 
   void saveLedgerRecord(){
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     if(sessionEntries.isEmpty){
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please add at least one item before Saving!")),
+         SnackBar(content: Text("Please add at least one item before Saving!", style: TextStyle(color: isDark ? Colors.white : Colors.black87)), backgroundColor: primaycolor),
       );
 
       return;
@@ -1108,7 +1144,7 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
     sessionEntries.clear();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Saved Successfully"),backgroundColor: Color(0xFF15966A)),
+       SnackBar(content: Text("Saved Successfully", style: TextStyle(color: isDark ? Colors.white : Colors.black87)),backgroundColor: Color(0xFF15966A)),
     );
 
     Navigator.pop(context);

@@ -718,8 +718,8 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(
-            'Order Assigned to ${widget.worker.name} Successfully!'),
-          backgroundColor: Colors.green,
+            'Order Assigned to ${widget.worker.name} Successfully!', style: TextStyle(color: Colors.black87)),
+          backgroundColor: const Color(0xFF15966A),
         ),
       );
 
@@ -750,6 +750,8 @@ class AssignProductScreenState extends State<AssignProductScreen>{
           ),
 
           centerTitle: true,
+
+          //leading: Icon(Icons.arrow_back_outlined ,color: Colors.white),
         ),
 
 
@@ -1119,8 +1121,8 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
 
         title: Text('${widget.worker.name}\'s Orders'),
 
-        backgroundColor: isDark ? const Color(0xFF15293E) : Colors.blue.shade50,
-        foregroundColor: isDark ? Colors.blue.shade200 : Colors.blue.shade700,
+        backgroundColor: const Color(0xFF15966A),
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
       ),
@@ -1258,7 +1260,7 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Material(
-            color: Colors.blue.shade600,
+            color: const Color(0xFF15966A),
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),

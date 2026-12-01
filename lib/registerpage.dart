@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class RegisterScreen extends StatefulWidget{
@@ -23,6 +25,8 @@ class _RegisterScreenState extends State<RegisterScreen>{
 
   bool _obscurePassword = true;
 
+  bool _isLoading = false;
+
 
   @override
   void dispose(){   //for clean the memory
@@ -35,13 +39,109 @@ class _RegisterScreenState extends State<RegisterScreen>{
   }
 
 
+  Future<void> _handleRegister() async{
+    final String fullName = _fullNameController.text.trim();
+    final String garmentsName = _garmentsNameController.text.trim();
+    final String email = _emailController.text.trim();
+    final String password = _passwordController.text;
+    final String? sector = _selectedSector;
+
+
+
+    if(fullName.isEmpty || garmentsName.isEmpty || sector == null || password.isEmpty){
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please fill all fields'),
+        backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+
+    if(password.length < 6){
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Password must be at least 6 characters'),
+        backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+
+    setState(()=> _isLoading = true);
+
+    try{
+      final UserCredential credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: email,
+          password: password
+      );
+
+      final User? user = credential.user;
+
+      if(user != null){
+        await user.updateDisplayName(fullName);
+
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .set({
+          'uid' : user.uid,
+          'fullName' : fullName,
+          'garmentsName' : garmentsName,
+          'email' : email,
+          'sector' : sector,
+          'createdAt' : FieldValue.serverTimestamp(),
+        });
+      }
+
+      if(!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Account Created! Please Login'),
+        backgroundColor: Color(0xFF15966A),
+        ),
+      );
+
+      Navigator.pop(context);
+    } on FirebaseAuthException catch(e) {
+      String message = 'Auth error (${e.code}): ${e.message ?? 'Unknowwn error'}';
+      if(e.code == 'email already in use'){
+        message = 'An account with this email already exists';
+      } else if(e.code == 'invalid email'){
+        message = 'Please enter a valid email address';
+      } else if(e.code == 'weak password'){
+        message = 'Password is to weak.';
+      } else if(e.code == 'operation not allowed'){
+        message = 'Enable Email/Password sign-in in Firebase Console.';
+      }
+
+
+      if(!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message) , backgroundColor: Colors.redAccent),
+      );
+    } catch (e){
+
+      if(!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error : $e'),
+        backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if(mounted){
+        setState(()=> _isLoading = false);
+      }
+    }
+  }
+
+
 
   @override
   Widget build(BuildContext context){
     return Scaffold(
       appBar: AppBar(
         title: const Text('Create Account'),
-        backgroundColor: const Color(0xFF6C5CE7),
+        backgroundColor: const Color(0xFF15966A),
         foregroundColor: Colors.white,
         centerTitle: true,
       ),
@@ -104,7 +204,7 @@ class _RegisterScreenState extends State<RegisterScreen>{
         hintText : hint,
         prefixIcon: Icon(icon),
         filled: true,
-        fillColor: Colors.grey.shade100,
+        fillColor: Colors.grey.shade200,
         border:OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -117,12 +217,12 @@ class _RegisterScreenState extends State<RegisterScreen>{
   Widget _buildSectorDropdown(){
 
     return DropdownButtonFormField<String>(
-      initialValue: _selectedSector,
+      value: _selectedSector,
       decoration: InputDecoration(
         hintText: 'Sector',
         prefixIcon: const Icon(Icons.badge_outlined),
         filled: true,
-        fillColor: Colors.grey.shade100,
+        fillColor: Colors.grey.shade200,
         border : OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide:  BorderSide.none,
@@ -160,7 +260,7 @@ class _RegisterScreenState extends State<RegisterScreen>{
         ),
 
         filled: true,
-        fillColor: Colors.grey.shade100,
+        fillColor: Colors.grey.shade200,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -175,18 +275,24 @@ class _RegisterScreenState extends State<RegisterScreen>{
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
-        onPressed: (){
-          print('Name: ${_fullNameController.text}');
-          print('Sector: $_selectedSector');
-          print('E-mail/Phone: ${_emailController.text}');
-        },
+        onPressed: _isLoading ? null : _handleRegister,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6C5CE7),
+          backgroundColor: const Color(0xFF15966A),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: const Text('Register' ,style : TextStyle(fontSize: 16, color: Colors.white)),
+
+        child: _isLoading
+            ? const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
+        )
+        : const Text('Register' ,style : TextStyle(fontSize: 16, color: Colors.white)),
       ),
     );
   }
@@ -206,7 +312,7 @@ class _RegisterScreenState extends State<RegisterScreen>{
               TextSpan(text: 'Already have an account?'),
               TextSpan(
                 text: 'Login',
-                style: TextStyle(color: Color(0xFF6C5CE7), fontWeight:  FontWeight.bold),
+                style: TextStyle(color: Color(0xFF15966A), fontWeight:  FontWeight.bold),
               ),
             ],
           ),

@@ -1,5 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-//import 'package:garmentstrack/dashboard.dart';
 import 'registerpage.dart';
 import 'dashboard.dart';
 
@@ -15,10 +15,78 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _rememberMe = false;
   bool _obscurePassword = true;
+  bool _isLoading =false;
+
+
+  @override
+  void dispose(){
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+
+
+  Future<void> _handleLogin() async {
+    final String email = _emailController.text.trim();
+    final String password = _passwordController.text.trim();
+
+    if(email.isEmpty || password.isEmpty){
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Please enter email and password'),
+            backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+
+    setState(()=> _isLoading = true);
+
+    try{
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: email,
+          password: password,
+      );
+
+      if(!mounted) return;
+      Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => Dashboard()),
+      );
+    } on FirebaseAuthException catch (e) {
+      String message = 'Login failed. Check yout Account';
+
+      if(e.code == 'User not found' || e.code == 'invalid-credential'){
+        message = 'No valid Account found with this email and password.';
+      } else if(e.code == 'wrong password'){
+        message = 'Incorrect password';
+      } else if(e.code == 'invalid email'){
+        message = 'Enter a valid email address';
+      }
+
+
+      if(!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(message) , backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally{
+      if(mounted){
+        setState(()=> _isLoading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+
+      backgroundColor: const Color(0xFF053A26),
+
       body: Column(
         children: [
           _buildHeader(),
@@ -31,12 +99,24 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 40),
+      padding: const EdgeInsets.symmetric(vertical: 100),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [Color(0xFF15966A), Color(0xFF053A26)],
+        ),
+      ),
+
+      child: const Center(
+        child: Text(
+          'GarmTrack',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 30,
+            letterSpacing: 0.3,
+          ),
         ),
       ),
     );
@@ -148,32 +228,25 @@ class _LoginScreenState extends State<LoginScreen> {
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
-        onPressed: () {
-          print('Email: ${_emailController.text}, Password: ${_passwordController.text}');
-          
-          Navigator.pushReplacement(
-              context,
-            MaterialPageRoute(
-                builder: (context) => Dashboard(),
-            ),
-          );
-          
-        },
+        onPressed: _isLoading ? null : _handleLogin,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6C5CE7),
+          backgroundColor: const Color(0xFF15966A),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: const Text('Login', style: TextStyle(fontSize: 16, color: Colors.white)),
 
-
-
+        child: _isLoading
+          ? const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
+        )
+        : const Text('Login', style: TextStyle(fontSize: 16, color: Colors.white)),
       ),
-
-
-        
-
     );
   }
 
@@ -198,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextSpan(
                 text: 'Register',
                 style: const TextStyle(
-                  color: Color(0xFF6C5CE7),
+                  color: Color(0xFF15966A),
                   fontWeight: FontWeight.bold,
                 ),
               ),

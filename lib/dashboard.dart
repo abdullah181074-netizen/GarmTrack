@@ -1,6 +1,5 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'new_order.dart';
 import 'home.dart';
 import 'workers.dart';
 import 'inventory.dart';
@@ -17,9 +16,9 @@ class Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<Dashboard> {
   int selectedIndex = 0;
-  bool isExpanded = false; // Controls See More / See Less toggle
+ // bool isExpanded = false; // Controls See More / See Less toggle
 
-  final SaveDetails detailsobject = SaveDetails(status: 'Not save');
+  //final SaveDetails detailsobject = SaveDetails(status: 'Not save');
 
   late final List<Widget> screens;
 
@@ -32,7 +31,6 @@ class _DashboardState extends State<Dashboard> {
       PrductCostListScreen(),
       WorkerScreen(adminGarmentsName: 'Al Selim Garments'),
       const InventoryScreen(),
-      Order(saveDetails: detailsobject),
       ProductionScreen(adminGarmentsName: 'Al Selim Garments'),
       const SettingsScreen(),
     ];
@@ -60,7 +58,7 @@ class _DashboardState extends State<Dashboard> {
                 if (index < screens.length) {
                   setState(() {
                     selectedIndex = index;
-                    isExpanded = false;
+                    //isExpanded = false;
                   });
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -73,8 +71,8 @@ class _DashboardState extends State<Dashboard> {
                 }
               },
               child: SizedBox(
-                width: 44,
-                height: 44,
+                width: 38,
+                height: 38,
                 child: Icon(
                   icon,
                   size: 22,
@@ -91,7 +89,7 @@ class _DashboardState extends State<Dashboard> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               color: isSelected
                   ? const Color(0xFF15966A)
@@ -136,9 +134,7 @@ class _DashboardState extends State<Dashboard> {
               ? 'Workers Details'
               : selectedIndex == 3
               ? 'Stock'
-              : selectedIndex ==4
-              ?'Add Product Details'
-              : selectedIndex == 5
+              : selectedIndex == 4
               ? 'Production'
               : 'Settings',
 
@@ -161,7 +157,7 @@ class _DashboardState extends State<Dashboard> {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), // High blur effect
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               decoration: BoxDecoration(
                 color: isDark
                     ? Colors.grey.shade900.withOpacity(0.10)
@@ -169,8 +165,8 @@ class _DashboardState extends State<Dashboard> {
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: isDark
-                    ? Colors.white.withOpacity(0.18)
-                    : Colors.white.withOpacity(0.4),
+                      ? Colors.white.withOpacity(0.18)
+                      : Colors.white.withOpacity(0.4),
                   width: 1.2,
                 ),
                 boxShadow: [
@@ -181,80 +177,19 @@ class _DashboardState extends State<Dashboard> {
                   ),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Toggle Button ("See More" / "See Less")
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        isExpanded = !isExpanded;
-                      });
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF15966A).withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            isExpanded ? 'See Less' : 'See More',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.green,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Icon(
-                            isExpanded
-                                ? Icons.keyboard_arrow_down
-                                : Icons.keyboard_arrow_up,
-                            size: 14,
-                            color: const Color(0xFF15966A),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-
-                  // First Row (Always Visible)
-                  SizedBox(
-                    height: 64,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _navItem(Icons.home, 'Home', 0),
-                        _navItem(Icons.monetization_on, 'Cost', 1),
-                        _navItem(Icons.person, 'Workers', 2),
-                        _navItem(Icons.inventory_2, 'Stock', 3),
-                      ],
-                    ),
-                  ),
-
-                  // Second Row (Collapsible via See More)
-                  if (isExpanded) ...[
-                    const SizedBox(height: 2),
-                    SizedBox(
-                      height: 64,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _navItem(Icons.add_circle, 'Add Details', 4),
-                          _navItem(Icons.factory, 'Production', 5),
-                          //_navItem(Icons.person_add_alt_1, 'Customer', 6),
-                          _navItem(Icons.settings, 'Settings', 6),
-                        ],
-                      ),
-                    ),
+              child: SizedBox(
+                height: 60,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _navItem(Icons.home, 'Home', 0),
+                    _navItem(Icons.monetization_on, 'Cost', 1),
+                    _navItem(Icons.person, 'Workers', 2),
+                    _navItem(Icons.inventory_2, 'Stock', 3),
+                    _navItem(Icons.factory, 'Production', 4),
+                    _navItem(Icons.settings, 'Settings', 5),
                   ],
-                  const SizedBox(height: 4),
-                ],
+                ),
               ),
             ),
           ),

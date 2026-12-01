@@ -90,6 +90,29 @@ class WorkerDatabase{
   ];
 
 
+  static String nextWorkerId(){
+    
+    int maxNum = 0;
+    
+    for(final w in registeredWorkers){
+      final numPart = int.tryParse(w.id.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+      if(numPart > maxNum)
+        maxNum = numPart;
+    }
+
+    return 'W${(maxNum + 1).toString().padLeft(3,'0')}';
+
+  }
+
+
+  static void removeWorker(String workerId){
+    registeredWorkers.removeWhere((w) => w.id == workerId);
+    changes.value++;
+  }
+
+
+
   //all assigned orders will be stored
 
   static final List<AssignedOrder> assignedOrders = [];
@@ -165,6 +188,219 @@ class WorkerScreenState extends State<WorkerScreen>{
   String searchQuery ="";
 
 
+
+  static const List<String> workerSectors = [
+    'Cutting Operator',
+    'Sewing Operator',
+    'Packaging Operator'
+  ];
+
+  void showAddWorkerDialog(BuildContext context) {
+    final nameController = TextEditingController();
+    String selectedSector = workerSectors.first;
+    const primaryColor = Color(0xFF15966A);
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final bool isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final Color onSurface = Theme.of(ctx).colorScheme.onSurface;
+
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              backgroundColor: isDark ? const Color(0xFF262626) : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Text(
+                'Add New Worker',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: onSurface,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    textCapitalization: TextCapitalization.words,
+                    style: TextStyle(color: onSurface),
+                    decoration: InputDecoration(
+                      labelText: 'Worker Name',
+                      hintText: 'e.g. Karim Uddin',
+                      filled: true,
+                      fillColor: isDark
+                          ? const Color(0xFF1E1E1E)
+                          : Colors.grey.shade100,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: selectedSector,
+                    dropdownColor:
+                    isDark ? const Color(0xFF262626) : Colors.white,
+                    style: TextStyle(color: onSurface, fontSize: 15),
+                    decoration: InputDecoration(
+                      labelText: 'Sector / Role',
+                      filled: true,
+                      fillColor: isDark
+                          ? const Color(0xFF1E1E1E)
+                          : Colors.grey.shade100,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    items: workerSectors.map((sector) {
+                      return DropdownMenuItem<String>(
+                        value: sector,
+                        child: Text(sector),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDialogState(() {
+                          selectedSector = val;
+                        });
+                      }
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () {
+                    if (nameController.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please enter Worker Name'),
+                          backgroundColor: Colors.redAccent,
+                        ),
+                      );
+                      return;
+                    }
+
+                    final newWorker = Worker(
+                      id: WorkerDatabase.nextWorkerId(),
+                      name: nameController.text.trim(),
+                      sector: selectedSector,
+                      garmentsName: widget.adminGarmentsName,
+                    );
+
+                    setState(() {
+                      WorkerDatabase.addWorker(newWorker);
+                    });
+
+                    Navigator.pop(ctx);
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content:
+                        Text('${newWorker.name} (${newWorker.id}) added!'),
+                        backgroundColor: primaryColor,
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    'Add Worker',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void confirmRemoveWorker(Worker worker) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final bool isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final Color onSurface = Theme.of(ctx).colorScheme.onSurface;
+
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF262626) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'Remove Worker?',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: onSurface,
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to remove ${worker.name} (${worker.id})?',
+            style: TextStyle(
+              color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () {
+                setState(() {
+                  WorkerDatabase.removeWorker(worker.id);
+                });
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${worker.name} removed.'),
+                    backgroundColor: Colors.redAccent,
+                  ),
+                );
+              },
+              child: const Text(
+                'Remove',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+
   @override
 
   Widget build(BuildContext context){
@@ -184,7 +420,21 @@ class WorkerScreenState extends State<WorkerScreen>{
 
     return Scaffold(
 
-      backgroundColor: Theme.of(context).cardColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+
+
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: FloatingActionButton.extended(
+          onPressed: () => showAddWorkerDialog(context),
+          backgroundColor: const Color(0xFF15966A),
+          icon: const Icon(Icons.person_add, color: Colors.white),
+          label: const Text(
+            'Add Worker',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ),
 
       body: Column(
         children: [
@@ -203,11 +453,11 @@ class WorkerScreenState extends State<WorkerScreen>{
                 prefixIcon: const Icon(Icons.search, color: Colors.grey),
                 filled: true,
 
-                fillColor: isDark ? const Color(0xFF262626) : Colors.grey.shade100,
+                fillColor: isDark ? const Color(0xFF262626) : Colors.grey.shade200,
 
                 focusColor: Theme.of(context).cardColor,
 
-                hoverColor: isDark ? const Color(0xFF2A2A2A) : Colors.grey.shade200,
+                hoverColor: isDark ? const Color(0xFF2A2A2A) : Colors.grey.shade300,
 
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
 
@@ -240,7 +490,7 @@ class WorkerScreenState extends State<WorkerScreen>{
 
                    decoration: BoxDecoration(
 
-                     color: isDark ? const Color(0xFF262626): Colors.grey.shade100,    //242
+                     color: isDark ? const Color(0xFF262626): Colors.grey.shade200,    //242
 
                      borderRadius: BorderRadius.circular(12),
 
@@ -266,7 +516,7 @@ class WorkerScreenState extends State<WorkerScreen>{
                        ),
                      ),
 
-                     subtitle: Padding(
+                     /*subtitle: Padding(
                          padding: const EdgeInsets.only(top: 4),
 
                          child: Column(
@@ -281,8 +531,44 @@ class WorkerScreenState extends State<WorkerScreen>{
                          ),
                      ),
 
+                      */
 
-                     trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+
+                     subtitle: Padding(
+                       padding: const EdgeInsets.only(top: 4),
+                       child: Text(
+                         'ID: ${worker.id} • ${worker.sector}',
+                         style: TextStyle(
+                           color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                           fontSize: 12,
+                         ),
+                       ),
+                     ),
+
+
+
+                     trailing: Row(
+                       mainAxisSize: MainAxisSize.min,
+                       children: [
+                         IconButton(
+                           icon: const Icon(
+                             Icons.delete_outline,
+                             color: Colors.redAccent,
+                             size: 20,
+                           ),
+                           tooltip: 'Remove Worker',
+                           onPressed: () => confirmRemoveWorker(worker),
+                         ),
+                         const Icon(
+                           Icons.arrow_forward_ios,
+                           size: 16,
+                           color: Colors.grey,
+                         ),
+                       ],
+                     ),
+
+
+                     //trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
 
                      onTap: (){
                        Navigator.push(
@@ -1009,8 +1295,6 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
           ),
         ),
       ),
-
-
     );
   }
 }

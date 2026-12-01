@@ -541,10 +541,10 @@ class InventoryScreenState extends State<InventoryScreen>{
                         children: [
                           Text(
                             item.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
-                              color: Colors.black87,
+                              color: isDark ? Colors.grey.shade50 : Colors.black87,
                             ),
                           ),
 
@@ -579,13 +579,13 @@ class InventoryScreenState extends State<InventoryScreen>{
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10 , vertical: 4 ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDDF5E8),
+                            color: isDark ? primaryColor : const Color(0xFFDDF5E8),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             "Total: ${item.totalQty}",
                             style: TextStyle(
-                              color: primaryColor,
+                              color: isDark ? Colors.white : primaryColor,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
@@ -600,42 +600,19 @@ class InventoryScreenState extends State<InventoryScreen>{
                   if(selectedSedtion == 'All') ...[
                     Row(
                       children: [
-                        buildStockBadge("Store" , item.storeQty , primaryColor, const Color(0xFFDDF5E8)),
+                        buildStockBadge("Store" , item.storeQty , isDark ? Colors.white : primaryColor, isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8)),
 
                         const SizedBox(width: 8),
 
-                        buildStockBadge("Godown" , item.godownQty , primaryColor, const Color(0xFFDDF5E8)),
+                        buildStockBadge("Godown" , item.godownQty , isDark ? Colors.white : primaryColor, isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8)),
 
                         const SizedBox(width: 8),
 
-                        buildStockBadge("Factory" , item.factoryQtyy , primaryColor, const Color(0xFFDDF5E8)),
+                        buildStockBadge("Factory" , item.factoryQtyy , isDark ? Colors.white : primaryColor, isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8)),
                       ],
                     ),
 
-                    //const SizedBox(height: 10),
 
-                    /*InkWell(
-                      onTap: ()=> showTransferBottomSheet(context, item, primaryColor, initialFrom : 'Factory'),
-
-                      child: Row(
-
-                        children: const [
-                          Text(
-                            "Tap to move Stock between locations",
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey,
-                            ),
-                          ),
-
-                          SizedBox(width: 4),
-
-                          Icon(Icons.swap_horiz,size: 14, color: Colors.grey),
-                        ],
-                      ),
-                    ),
-
-                     */
                   ] else...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -659,10 +636,10 @@ class InventoryScreenState extends State<InventoryScreen>{
 
                             Text(
                               "${selectedSedtion == 'Store' ? item.storeQty: selectedSedtion == 'Godown' ? item.godownQty : item.factoryQtyy} pcs",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black87,
+                                color: isDark ? Colors.grey.shade500 : Colors.black87,
                               ),
                             ),
                           ],

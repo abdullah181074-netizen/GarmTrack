@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'workers.dart';
 import 'notification.dart';
-import 'settings.dart';
 
 class InventoryItem{
 
@@ -1104,6 +1103,3 @@ class InventoryScreenState extends State<InventoryScreen>{
     );
   }
 }
-
-
-//void transferStock

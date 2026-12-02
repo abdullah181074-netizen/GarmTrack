@@ -1,4 +1,6 @@
 import 'dart:ui';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'home.dart';
 import 'workers.dart';
@@ -16,24 +18,59 @@ class Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<Dashboard> {
   int selectedIndex = 0;
- // bool isExpanded = false; // Controls See More / See Less toggle
+  String garmentsName = '';
+  bool isLoadingProfile = true;
 
-  //final SaveDetails detailsobject = SaveDetails(status: 'Not save');
 
   late final List<Widget> screens;
+
+  void buildScreens(){
+    screens = [
+      const Home(),
+      PrductCostListScreen(),
+      WorkerScreen(adminGarmentsName: garmentsName),
+      const InventoryScreen(),
+      ProductionScreen(adminGarmentsName: garmentsName),
+      const SettingsScreen(),
+    ];
+  }
 
   @override
   void initState() {
     super.initState();
 
-    screens = [
-      const Home(),
-      PrductCostListScreen(),
-      WorkerScreen(adminGarmentsName: 'Al Selim Garments'),
-      const InventoryScreen(),
-      ProductionScreen(adminGarmentsName: 'Al Selim Garments'),
-      const SettingsScreen(),
-    ];
+    buildScreens();
+    loadUserGarmentsName();
+
+  }
+
+
+  Future<void> loadUserGarmentsName() async{
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null){
+      if(mounted){
+        setState(()=> isLoadingProfile = false);
+      }
+      return;
+    }
+
+    final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+    final fetchedName = (doc.data()?['garmentsName'] ?? '').toString().trim();
+
+
+    if(mounted){
+      setState(() {
+        if(fetchedName.isNotEmpty){
+          garmentsName = fetchedName;
+          buildScreens();
+        }
+        isLoadingProfile = false;
+      });
+    }
+
   }
 
   Widget _navItem(IconData icon, String label, int index) {

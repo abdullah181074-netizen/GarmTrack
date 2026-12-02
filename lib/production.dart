@@ -1,8 +1,11 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'workers.dart';
 import 'notification.dart';
-import 'settings.dart';
+
 
 const Color primaycolor = Color(0xFF15966A);
 const Color pendingColor = Color(0xFFE53935);
@@ -53,28 +56,146 @@ class ProductionScreenState extends State<ProductionScreen>{
   final searchController = TextEditingController();
   String searchQuery = '';
 
-
   //new add
   bool selectionMode = false;
   final Set<String> selectedOrderKeys = {};
-
-
-
   late ProductionFilter filter;
-
   Color? get onSurface => null;
+  bool _isLoading = true;
+
+  StreamSubscription<QuerySnapshot<Map<String , dynamic>>>? ordersSub;
+  StreamSubscription<QuerySnapshot<Map<String , dynamic>>>? workersSub;
 
   @override
   void initState(){
     super.initState();
     filter = widget.initialFilter ?? ProductionFilter.all;
+    startListening();
   }
 
 
   @override
   void dispose(){
+    ordersSub?.cancel();
+    workersSub?.cancel();
     searchController.dispose();
     super.dispose();
+  }
+
+  String numText(dynamic v){
+    final num n = v is num ? v : (num.tryParse(v?.toString() ?? '') ?? 0);
+    return n == n.roundToDouble() ? n.toInt().toString() : n.toString();
+  }
+
+  void startListening(){
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null){
+      _isLoading = false;
+      return;
+    }
+
+
+    workersSub = FirebaseFirestore.instance.collection('workers')
+    .where('ownerUid' , isEqualTo: uid)
+    .snapshots()
+    .listen((snap){
+      WorkerDatabase.registeredWorkers
+          ..clear()
+          ..addAll(snap.docs.map((doc){
+            final d = doc.data();
+            return Worker(
+                id: (d['workerId'] ?? d['id'] ?? '').toString(),
+                name: (d['name'] ?? '').toString(),
+                sector: (d['sector'] ?? '').toString(),
+                garmentsName: widget.adminGarmentsName,
+            );
+          }));
+      WorkerDatabase.changes.value++;
+    },
+      onError: (Object e) => debugPrint('workers listener error : $e'));
+
+
+     ordersSub = FirebaseFirestore.instance.collection('orders').where('ownerUid' , isEqualTo: uid).snapshots().listen((snap){
+       final active = <AssignedOrder>[];
+       final archived = <AssignedOrder>[];
+
+       for(final doc in snap.docs){
+         final d = doc.data();
+         final total = d['totalPrice'] ?? 0;
+
+         final order = AssignedOrder(
+             batchNo: (d['batchNo'] ?? '').toString(),
+             workerId: (d['workerId'] ?? '').toString(),
+             productName: (d['productName'] ?? '').toString(),
+             quantity: numText(d['quantityDozen'] ?? d['quantity']),
+             size: (d['size'] ?? '').toString(),
+             price: numText(d['pricePerPiece'] ?? d['price']),
+             totalPrice: total is num ? total.toDouble() : double.tryParse(total.toString()) ?? 0,
+             deadline: (d['deadline'] ?? '').toString(),
+             descripton: (d['description'] ?? 'N/A').toString(),
+             assignedDate: d['assignedDate'] is Timestamp
+                 ? (d['assignedDate'] as Timestamp).toDate()
+                 : DateTime.now(),
+         );
+
+         order.docId = doc.id;
+         order.isCompleted = d['isCompleted'] == true;
+
+         if(d['completedDate'] is Timestamp){
+           order.completedDate = (d['completedDate'] as Timestamp).toDate();
+         }
+         
+         
+         if(d['isArchived'] == true){
+           archived.add(order);
+         }
+         else{
+           active.add(order);
+         }
+       }
+       
+       WorkerDatabase.assignedOrders
+       ..clear()
+       ..addAll(active);
+       archivedProductionOrders.value = archived;
+       
+       WorkerDatabase.changes.value++;
+       
+       if(mounted && _isLoading) setState(()=> _isLoading = false);
+     },
+       onError: (Object e){
+       debugPrint('orders listener error: $e');
+       
+       if(mounted) setState(()=> _isLoading = false);
+       }
+     );
+  }
+  
+  
+  
+  Future<void> updateOrderInFireStore(
+      AssignedOrder order,
+      Map<String , dynamic> fields,
+      ) async {
+    
+    try{
+      final id = order.docId;
+      
+      if(id == null) return;
+      
+      await FirebaseFirestore.instance.collection('orders').doc(id).update(fields);
+    } catch (e) {
+      debugPrint('update order failed: $e');
+
+      if(!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('could not save to Firebase: $e'),
+        backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
 
@@ -192,6 +313,11 @@ class ProductionScreenState extends State<ProductionScreen>{
       ...archivedProductionOrders.value,
     ];
 
+
+    for(final order in toMove){
+      updateOrderInFireStore(order, {'isArchived' : true});
+    }
+
     final movedCount = toMove.length;
     clearSelection();
 
@@ -227,8 +353,21 @@ class ProductionScreenState extends State<ProductionScreen>{
   }
 
 
-  void setCompleted(AssignedOrder order , bool completed){
+
+
+
+  void applyStatus(AssignedOrder order , bool completed){
     WorkerDatabase.setCompleted(order, completed);
+
+    updateOrderInFireStore(order, {
+      'isCompleted' : completed,
+      'completedDate' : completed ? Timestamp.now() : null,
+    });
+  }
+
+  void setCompleted(AssignedOrder order , bool completed){
+
+    applyStatus(order, completed);
 
     NotificationDatabase.add(
         type: completed ? NotificationType.update : NotificationType.reminder,
@@ -297,8 +436,13 @@ class ProductionScreenState extends State<ProductionScreen>{
           return ValueListenableBuilder<List<AssignedOrder>>(
               valueListenable: archivedProductionOrders,
               builder: (context, archivedList , ___) {
-                final allGarmentsOrders =
-                    WorkerDatabase.ordersForGarments(widget.adminGarmentsName);
+
+
+                if(_isLoading){
+                  return const Center(child: CircularProgressIndicator(color: primaycolor));
+                }
+
+                final allGarmentsOrders = List<AssignedOrder>.from(WorkerDatabase.assignedOrders);
 
                 final activeBase = activeOrdersForGarments(allGarmentsOrders);
 
@@ -1011,11 +1155,35 @@ class ArchivedOrdersScreen extends StatelessWidget {
     required this.fmt,
   });
 
-  void restoreOrder(AssignedOrder order) {
+  Future<void> restoreOrder(BuildContext context , AssignedOrder order)async {
     final targetKey = orderKeyBuilder(order);
-    archivedProductionOrders.value = archivedProductionOrders.value
-        .where((o) => orderKeyBuilder(o) != targetKey)
-        .toList();
+
+    archivedProductionOrders.value = archivedProductionOrders.value.where((o) => orderKeyBuilder(o) != targetKey).toList();
+
+    final alreadyInActive = WorkerDatabase.assignedOrders.any((o) => orderKeyBuilder(o) == targetKey);
+
+
+    if(!alreadyInActive){
+      WorkerDatabase.assignedOrders.add(order);
+      WorkerDatabase.changes.value++;
+    }
+    
+    final id = order.docId;
+    
+    if(id != null){
+      await FirebaseFirestore.instance.collection('orders').doc(id).update({'isArchived' : false});
+    }
+
+    if(!context.mounted) return;
+
+    ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text('${order.batchNo} restored to Production'),
+      backgroundColor: primaycolor,
+      ),
+    );
+
   }
 
   @override
@@ -1074,7 +1242,7 @@ class ArchivedOrdersScreen extends StatelessWidget {
                           ),
                         ),
                         TextButton.icon(
-                          onPressed: () => restoreOrder(order),
+                          onPressed: () => restoreOrder(context ,order),
                           icon: const Icon(Icons.restore, size: 16),
                           label: const Text('Restore'),
                           style: TextButton.styleFrom(
@@ -1112,6 +1280,3 @@ class ArchivedOrdersScreen extends StatelessWidget {
     );
   }
 }
-
-
-//WorkerDatabase.setCompleted(order, completed);

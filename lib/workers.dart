@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
@@ -44,6 +46,8 @@ class AssignedOrder{
   bool isCompleted;
   DateTime? completedDate;
 
+  String? docId;
+
 
 
   AssignedOrder({
@@ -78,31 +82,72 @@ class AssignedOrder{
 
 class WorkerDatabase{
 
-  static final List<Worker> registeredWorkers = [
-
-    Worker(
-      id: 'W001',
-      name: 'Rahim Ahmed',
-      sector: 'Cutting Operator',
-      garmentsName: 'Al Selim Garments', // Matches your dashboard admin garments name
-    ),
-
-  ];
+  static final List<Worker> registeredWorkers = [];
 
 
-  static String nextWorkerId(){
-    
+  static Future<String> generateNextBatchNo(String uid) async{
+    final snap = await FirebaseFirestore.instance.collection('orders').where('ownerUid' , isEqualTo: uid).get();
+
     int maxNum = 0;
-    
-    for(final w in registeredWorkers){
-      final numPart = int.tryParse(w.id.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
-      if(numPart > maxNum)
-        maxNum = numPart;
+    for(final doc in snap.docs){
+      final raw = (doc.data()['batchNo'] ?? '').toString();
+      final match = RegExp(r'(\d+)$').firstMatch(raw);
+      final n = match == null ? 0 : (int.tryParse(match.group(1)!) ?? 0);
+
+      if(n > maxNum) maxNum = n;
     }
 
-    return 'W${(maxNum + 1).toString().padLeft(3,'0')}';
+    return 'B-${(maxNum + 1).toString().padLeft(3, '0')}';
+  }
 
+
+
+  Future<String> generateNextWorkerId(String uid) async{
+    final snap = await FirebaseFirestore.instance.collection('workers').where('ownerUid' , isEqualTo: uid).get();
+
+    int maxNum = 0;
+
+    final regex = RegExp(r'^w(\d+)$' , caseSensitive: false);
+
+    for(final doc in snap.docs){
+      final rawId = (doc.data()['workerId'] ?? doc.data()['id'] ?? '').toString().trim();
+
+      final match = regex.firstMatch(rawId);
+
+      if(match !=null ){
+        final num = int.tryParse(match.group(1)!) ?? 0;
+
+        if(num> maxNum) maxNum = num;
+      }
+    }
+
+    final nextNum = maxNum+1;
+    return 'W${nextNum.toString().padLeft(3, '0')}';
+  }
+
+
+
+  Future<void> addWorkerToFirestore({
+    required String workerId,
+    required String name,
+    required String sector,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if(user == null) return;
+
+
+    final cleanName = name.trim();
+    if(user == null) return;
+
+    await FirebaseFirestore.instance.collection('workers').add({
+      'workerId' : workerId.trim(),
+      'name' : name.trim(),
+      'sector' : sector,
+      'ownerUid' : user.uid,
+      'createdAt' : FieldValue.serverTimestamp(),
+    });
   }
 
 
@@ -194,6 +239,7 @@ class WorkerScreenState extends State<WorkerScreen>{
     'Sewing Operator',
     'Packaging Operator'
   ];
+
 
   void showAddWorkerDialog(BuildContext context) {
     final nameController = TextEditingController();
@@ -289,35 +335,38 @@ class WorkerScreenState extends State<WorkerScreen>{
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  onPressed: () {
-                    if (nameController.text.trim().isEmpty) {
+                  onPressed: () async{
+
+                    final user = FirebaseAuth.instance.currentUser;
+                    if(user == null) return;
+
+
+                    final workerName = nameController.text.trim();
+
+                    if(workerName.isEmpty){
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Please enter Worker Name'),
-                          backgroundColor: Colors.redAccent,
+                        SnackBar(content: Text('Pleases Enter Worker name'),
+                        backgroundColor: Colors.redAccent,
                         ),
                       );
                       return;
                     }
 
-                    final newWorker = Worker(
-                      id: WorkerDatabase.nextWorkerId(),
-                      name: nameController.text.trim(),
-                      sector: selectedSector,
-                      garmentsName: widget.adminGarmentsName,
+                    final nextId = await WorkerDatabase().generateNextWorkerId(user.uid);
+
+                    await WorkerDatabase().addWorkerToFirestore(
+                        workerId: nextId,
+                        name: workerName,
+                        sector: selectedSector,
                     );
 
-                    setState(() {
-                      WorkerDatabase.addWorker(newWorker);
-                    });
+                    if(!ctx.mounted) return;
 
                     Navigator.pop(ctx);
 
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content:
-                        Text('${newWorker.name} (${newWorker.id}) added!'),
-                        backgroundColor: primaryColor,
+                      SnackBar(content: Text('$workerName ($nextId) added!'),
+                      backgroundColor: primaryColor,
                       ),
                     );
                   },
@@ -337,7 +386,12 @@ class WorkerScreenState extends State<WorkerScreen>{
     );
   }
 
-  void confirmRemoveWorker(Worker worker) {
+  void confirmRemoveWorker(DocumentSnapshot doc) {
+
+    final data = doc.data() as Map<String, dynamic> ?? {};
+    final workerName = data['name']?.toString() ?? 'Worker';
+    final workerId = data['workerId']?.toString() ?? '';
+
     showDialog(
       context: context,
       builder: (ctx) {
@@ -357,7 +411,7 @@ class WorkerScreenState extends State<WorkerScreen>{
             ),
           ),
           content: Text(
-            'Are you sure you want to remove ${worker.name} (${worker.id})?',
+            'Are you sure you want to remove $workerName ($workerId)?',
             style: TextStyle(
               color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
             ),
@@ -374,15 +428,15 @@ class WorkerScreenState extends State<WorkerScreen>{
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              onPressed: () {
-                setState(() {
-                  WorkerDatabase.removeWorker(worker.id);
-                });
+              onPressed: () async {
+                await doc.reference.delete();
+
+                if(!ctx.mounted) return;
+
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${worker.name} removed.'),
-                    backgroundColor: Colors.redAccent,
+                  SnackBar(content: Text('$workerName removed.'),
+                  backgroundColor: Colors.redAccent,
                   ),
                 );
               },
@@ -401,11 +455,12 @@ class WorkerScreenState extends State<WorkerScreen>{
   }
 
 
+
   @override
 
   Widget build(BuildContext context){
 
-    List<Worker> filteredWorkers = WorkerDatabase.registeredWorkers
+    /*List<Worker> filteredWorkers = WorkerDatabase.registeredWorkers
         .where((worker) =>
     worker.garmentsName.trim().toLowerCase() ==
         widget.adminGarmentsName.trim().toLowerCase())
@@ -413,6 +468,8 @@ class WorkerScreenState extends State<WorkerScreen>{
     worker.name.toLowerCase().contains(searchQuery.toLowerCase()) ||
         worker.sector.toLowerCase().contains(searchQuery.toLowerCase()))
         .toList();
+
+     */
 
 
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
@@ -470,116 +527,132 @@ class WorkerScreenState extends State<WorkerScreen>{
             ),
           ),
 
-
           Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('workers')
+                  .where(
+                'ownerUid',
+                isEqualTo: FirebaseAuth.instance.currentUser?.uid,
+              )
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-            child: filteredWorkers.isEmpty? const Center(
-              child: Text(
-                'No Workers found for your Garments.',
-                style: TextStyle(color: Colors.grey, fontSize: 16),
-              ),
-            ):ListView.builder(
+                final allDocs = snapshot.data?.docs ?? [];
+                final query = searchQuery.trim().toLowerCase();
 
-               padding: const EdgeInsets.symmetric(horizontal: 16),
-               itemCount: filteredWorkers.length,
-               itemBuilder: (context, index){
-                 final worker = filteredWorkers[index];
+                final docs = allDocs.where((doc) {
+                  final data = doc.data() as Map<String, dynamic>? ?? {};
+                  final name = (data['name'] ?? '').toString().toLowerCase();
+                  final sector = (data['sector'] ?? '').toString().toLowerCase();
+                  final id = (data['workerId'] ?? '').toString().toLowerCase();
+                  return query.isEmpty ||
+                      name.contains(query) ||
+                      sector.contains(query) ||
+                      id.contains(query);
+                }).toList();
 
-                 return Container(
-                   margin: const EdgeInsets.only(bottom: 12),
+                if (docs.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'No Workers found for your Garments.',
+                      style: TextStyle(color: Colors.grey, fontSize: 16),
+                    ),
+                  );
+                }
 
-                   decoration: BoxDecoration(
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    final doc = docs[index];
+                    final data = doc.data() as Map<String, dynamic>? ?? {};
+                    final workerName = data['name']?.toString() ?? 'Unnamed';
+                    final workerId = data['workerId']?.toString() ?? '';
+                    final sector = data['sector']?.toString() ?? '';
 
-                     color: isDark ? const Color(0xFF262626): Colors.grey.shade200,    //242
+                    final workerObj = Worker(
+                      id: workerId,
+                      name: workerName,
+                      sector: sector,
+                      garmentsName: widget.adminGarmentsName,
+                    );
 
-                     borderRadius: BorderRadius.circular(12),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF262626) : Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        title: Text(
+                          workerName,
+                          style: TextStyle(
+                            color: onSurface,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'ID: $workerId • $sector',
+                            style: TextStyle(
+                              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            /*IconButton(
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.redAccent,
+                                size: 20,
+                              ),
+                              tooltip: 'Remove Worker',
+                              onPressed: () => confirmRemoveWorker(doc),
+                            ),
 
-                     boxShadow: [
-                       BoxShadow(
-                         color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
-                         blurRadius: 6,
-                         offset: const Offset(0,2),
-                       ),
-                     ],
-                   ),
-
-                   child: ListTile(
-                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-
-                     title: Text(
-                       worker.name,
-
-                       style:  TextStyle(
-                         color: onSurface,
-                         fontWeight: FontWeight.bold,
-                         fontSize: 16,
-                       ),
-                     ),
-
-                     /*subtitle: Padding(
-                         padding: const EdgeInsets.only(top: 4),
-
-                         child: Column(
-                           crossAxisAlignment: CrossAxisAlignment.start,
-
-                           children: [
-                             Text(
-                               'ID: ${worker.id}',
-                               style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 12),
-                             ),
-                           ],
-                         ),
-                     ),
-
-                      */
-
-
-                     subtitle: Padding(
-                       padding: const EdgeInsets.only(top: 4),
-                       child: Text(
-                         'ID: ${worker.id} • ${worker.sector}',
-                         style: TextStyle(
-                           color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                           fontSize: 12,
-                         ),
-                       ),
-                     ),
-
-
-
-                     trailing: Row(
-                       mainAxisSize: MainAxisSize.min,
-                       children: [
-                         IconButton(
-                           icon: const Icon(
-                             Icons.delete_outline,
-                             color: Colors.redAccent,
-                             size: 20,
-                           ),
-                           tooltip: 'Remove Worker',
-                           onPressed: () => confirmRemoveWorker(worker),
-                         ),
-                         const Icon(
-                           Icons.arrow_forward_ios,
-                           size: 16,
-                           color: Colors.grey,
-                         ),
-                       ],
-                     ),
+                             */
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 16,
+                              color: Colors.grey,
+                            ),
+                          ],
+                        ),
 
 
-                     //trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-
-                     onTap: (){
-                       Navigator.push(
-                         context,
-                         MaterialPageRoute(builder: (context)=> AssignProductScreen(worker: worker),
-                         ),
-                       );
-                     },
-                   ),
-                 );
-               },
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => AssignProductScreen(worker: workerObj),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                );
+              },
             ),
           ),
         ],
@@ -619,6 +692,8 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
   final dateController = TextEditingController();
 
+  bool _isSaving = false;
+
 
 
 
@@ -648,67 +723,90 @@ class AssignProductScreenState extends State<AssignProductScreen>{
     }
   }
 
+  Future<void> saveOrder() async {
 
-    void saveOrder() {
-      if (_productNameController.text
-          .trim()
-          .isEmpty || _quantityController.text
-          .trim()
-          .isEmpty || _priceController.text
-          .trim()
-          .isEmpty || _sizeController.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Please Fill in Product Name , Quantity and price'),
-            backgroundColor: Colors.redAccent,
-          ),
+      if(_isSaving) return;
+
+      void showError(String message){
+        if(!mounted) return;
+
+        ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text(message) , backgroundColor: Colors.redAccent),
         );
+      }
+
+      if (_productNameController.text.trim().isEmpty ||
+          _quantityController.text.trim().isEmpty ||
+          _priceController.text.trim().isEmpty ||
+          _sizeController.text.trim().isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Please Fill in Product Name, Quantity, Size and Price'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
         return;
       }
 
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        showError('Please log in first');
+        return;
+      }
+      
+      final double? quantity = double.tryParse(_quantityController.text.trim());
+      final double? pricePerPis = double.tryParse(_priceController.text.trim());
 
+      if(quantity == null || quantity <= 0 || pricePerPis == null || pricePerPis <= 0){
+        showError('Quality and price must be greater than 0');
+        return;
+      }
 
-      //convert quantity and price to numbers
+      setState(()=> _isSaving = true);
 
-      final double quantity = double.parse(_quantityController.text.trim());
+      try{
+      final double totalPrice = pricePerPis * 12 * quantity;
+      final String productName = _productNameController.text.trim();
+      final String size = _sizeController.text.trim();
+      final String description = _descriptionController.text.trim().isEmpty
+          ? 'N/A'
+          : _descriptionController.text.trim();
+      final String batchNo = await WorkerDatabase.generateNextBatchNo(user.uid);
 
-      final double pricePerPis = double.parse(_priceController.text.trim());
+      await FirebaseFirestore.instance.collection('orders').add({
+        'batchNo': batchNo,
+        'workerId': widget.worker.id,
+        'workerName': widget.worker.name,
+        'sector': widget.worker.sector,
+        'garmentsName': widget.worker.garmentsName,
+        'ownerUid': user.uid,
+        'productName': productName,
+        'quantityDozen': quantity,
+        'size': size,
+        'pricePerPiece': pricePerPis,
+        'totalPrice': totalPrice,
+        'deadline': dateController.text,
+        'description': description,
+        'isCompleted' : false,
+        'completedDate' : null,
+        'isArchived' : false,
+        'assignedDate': FieldValue.serverTimestamp(),
+      });
 
-      final double totalPrice = pricePerPis*12*quantity;
-
-      final String batchNo = WorkerDatabase.nextBatchNo();
-
-
-      WorkerDatabase.addOrder(
-        AssignedOrder(
-
-          batchNo: batchNo,
-          workerId: widget.worker.id,
-          productName: _productNameController.text.trim(),
-          quantity: _quantityController.text.trim(),
-          size : _sizeController.text.trim(),
-          price: _priceController.text.trim(),
-          totalPrice: totalPrice,
-          deadline: dateController.text,
-          descripton: _descriptionController.text
-              .trim()
-              .isEmpty ? 'N/A' : _descriptionController.text.trim(),
-
-          assignedDate: DateTime.now(),
-        ),
-      );
-
+      //WorkerDatabase.changes.value++;
 
       NotificationDatabase.add(
           type: NotificationType.update,
-          target: NotificationTarget.workers,
+          target: NotificationTarget.production,
           icon: Icons.assignment_turned_in_outlined,
           title: 'New Order Assigned ($batchNo)',
-          message: '${_productNameController.text.trim()} (${_quantityController.text.trim()} Dozen) assigned to ${widget.worker.name}.',
+          message: '$productName (${_quantityController.text.trim()} Dozen) assigned to ${widget.worker.name}',
       );
-
-
-      //clear form
 
       _productNameController.clear();
       _quantityController.clear();
@@ -716,16 +814,22 @@ class AssignProductScreenState extends State<AssignProductScreen>{
       _priceController.clear();
       _descriptionController.clear();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(
-            'Order Assigned to ${widget.worker.name} Successfully!', style: TextStyle(color: Colors.black87)),
-          backgroundColor: const Color(0xFF15966A),
-        ),
-      );
-
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Order Assigned to ${widget.worker.name} Successfully!'),
+            backgroundColor: const Color(0xFF15966A),
+          ),
+        );
+    } catch (e) {
+        debugPrint('saveOrder Error: $e');
+        showError('Could not save Order : $e');
+      } finally {
+        if(mounted) setState(()=> _isSaving = false);
+      }
   }
-
-
 
 
 
@@ -900,12 +1004,18 @@ class AssignProductScreenState extends State<AssignProductScreen>{
                 width: double.infinity,
                 height: 55,
                 child: ElevatedButton(
-                  onPressed: saveOrder,
+                  onPressed: _isSaving ? null : saveOrder,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Color(0xFF15966A),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Add', style: TextStyle(color: Colors.white, fontSize: 16)),
+
+                  child: _isSaving ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(color: Colors.white , strokeWidth: 2.5),
+                  )
+                      : const Text('Add', style: TextStyle(color: Colors.white, fontSize: 16)),
                 ),
               ),
 
@@ -1022,97 +1132,264 @@ class WorkerOrdersScreen extends StatefulWidget{
 class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
 
 
-  Future<void> calculateTotal(List<AssignedOrder> orders) async{
+  List _orders = [];
+  bool _isLoading = true;
+ 
+  @override
+  void initState(){
+    super.initState();
+    _loadOrders();
+  }
+  
+  
+  
+  Future<void> _loadOrders() async{
+    final uid = FirebaseAuth.instance.currentUser?.uid;
 
-    //pop up screen to select date range
-
-    final DateTimeRange? range = await showDateRangePicker(
-        context: context,
-        firstDate: DateTime(2000),
-        lastDate: DateTime(2100),
-        helpText: 'Select Date Range',
-        saveText: 'Calculate',
-    );
-
-    if (range == null)
+    debugPrint('Loading orders for uid=$uid , workerId = ${widget.worker.id}');
+    
+    if(uid == null){
+      if(mounted) setState(()=> _isLoading = false);
       return;
-
-    final dateFormat = DateFormat('dd/MM/yyyy');
-
-    double total = 0;
-    int count = 0;
-
-    for(final order in orders){
-      final date = dateFormat.parse(order.deadline);
-
-      if(!date.isBefore(range.start) && !date.isAfter(range.end)){
-
-        total += order.totalPrice;
-        count++;
-      }
     }
 
+    try{
+      final snapshot = await FirebaseFirestore.instance.collection('orders').where('ownerUid' , isEqualTo: uid).where('workerId' , isEqualTo: widget.worker.id).get();
 
-    if(!mounted)
-      return;
+      debugPrint('Found ${snapshot.docs.length} orders');
 
-    showDialog(
-        context: context,
-        builder: (dialogContext)=> AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+      if(!mounted) return;
 
-          title: const Text('Total Calculation'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-              Text(
-                '${dateFormat.format(range.start)} -> ${dateFormat.format(range.end)}',
-                style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade400 : Colors.grey.shade600),
-              ),
-
-
-              const SizedBox(height: 16),
-
-              Text(
-                'Total: ৳${total.toStringAsFixed(0)}',
-                style: TextStyle(
-                  color: Colors.green.shade700,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-
-          ),
-
-          actions: [
-            TextButton(
-                onPressed: ()=> Navigator.pop(dialogContext),
-                child: const Text('Close'),
-            ),
-          ],
-
-        ),
-    );
+      setState(() {
+        _orders = snapshot.docs.map((doc) => doc.data()).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Error loading orders: $e');
+      if(mounted) setState(()=> _isLoading = false);
+    }
 
   }
 
 
 
+  Future<void> handleSaveTap() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Please log in first.'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        return;
+      }
+
+      await FirebaseFirestore.instance.collection('orders').add({
+        // your order fields here
+        'ownerUid': user.uid,
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Saved successfully!'),
+            backgroundColor: Color(0xFF15966A),
+          ),
+        );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Save failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+    }
+  }
+
+
+  Future<void> calculateTotal() async {
+    try {
+      final DateTimeRange? range = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2100),
+        helpText: 'Select Date Range',
+        saveText: 'Calculate',
+      );
+
+      if (range == null) return;
+
+      final fmt = DateFormat('dd/MM/yyyy');
+      final start = DateTime(range.start.year, range.start.month, range.start.day);
+      final end = DateTime(
+        range.end.year,
+        range.end.month,
+        range.end.day,
+        23,
+        59,
+        59,
+      );
+
+      double total = 0;
+      int matchedCount = 0;
+
+      for (final order in _orders) {
+        final deadlineText = (order['deadline'] ?? '').toString().trim();
+        if (deadlineText.isEmpty) continue;
+
+        DateTime? date;
+        try {
+          date = fmt.parseStrict(deadlineText);
+        } catch (_) {
+          date = null;
+        }
+
+        if (date == null) continue;
+
+        if (!date.isBefore(start) && !date.isAfter(end)) {
+          final rawTotal = order['totalPrice'];
+          final orderTotal = rawTotal is num
+              ? rawTotal.toDouble()
+              : double.tryParse(rawTotal?.toString() ?? '0') ?? 0;
+          total += orderTotal;
+          matchedCount++;
+        }
+      }
+
+      if (!mounted) return;
+
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Total Calculation'),
+          content: Text(
+            '${fmt.format(range.start)} - ${fmt.format(range.end)}\n'
+                'Orders matched: $matchedCount\n\n\n'
+                'Total: ৳${total.toStringAsFixed(0)}',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      debugPrint('calculateTotal error: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Could not calculate total: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+    }
+  }
+
+
+  Widget _buildOrderCard(
+      Map<String, dynamic> order,
+      bool isDark,
+      Color onSurface,
+      ) {
+    final String productName = (order['productName'] ?? '').toString();
+    final String size = (order['size'] ?? '').toString();
+    final String qty =
+    (order['quantityDozen'] ?? order['quantity'] ?? '').toString();
+    final String deadline = (order['deadline'] ?? '').toString();
+    final String desc =
+    (order['description'] ?? order['descripton'] ?? 'N/A').toString();
+    final double totalVal =
+        double.tryParse(order['totalPrice']?.toString() ?? '0') ?? 0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  productName,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: onSurface,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '$qty Dozen • ৳${totalVal.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF15966A),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Size: $size',
+            style: TextStyle(
+              color: isDark ? Colors.blue.shade300 : Colors.blue,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Deadline: $deadline',
+            style: TextStyle(
+              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+              fontSize: 13,
+            ),
+          ),
+          if (desc.isNotEmpty && desc != 'N/A') ...[
+            const SizedBox(height: 6),
+            Text(
+              'Note: $desc',
+              style: TextStyle(
+                color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
 
   @override
-
   Widget build(BuildContext context){
 
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
 
-    List<AssignedOrder> workerOrder = WorkerDatabase.assignedOrders.where((order) => order.workerId == widget.worker.id).toList();
+    //List<AssignedOrder> workerOrder = WorkerDatabase.assignedOrders.where((order) => order.workerId == widget.worker.id).toList();
 
     return Scaffold(
 
@@ -1128,133 +1405,20 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
       ),
 
 
-      body: workerOrder.isEmpty? const Center(
-        child: Text('No orders assigned yet..',
-        style: TextStyle(color: Colors.grey , fontSize: 16),
-        ),
+      body: _isLoading ? const Center(child: CircularProgressIndicator())
+          : _orders.isEmpty
+          ? const Center(
+        child: Text('No orders assigned yet..' , style: TextStyle(color: Colors.grey, fontSize: 16)),
       )
-          : ListView.builder(
-
-          padding: const EdgeInsets.all(16),
-          itemCount: workerOrder.length,
-          itemBuilder: (context , index){
-            final order = workerOrder[index];
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
+      : RefreshIndicator(
+          onRefresh: _loadOrders,
+          child: ListView(
               padding: const EdgeInsets.all(16),
-
-              decoration: BoxDecoration(
-
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(12),
-               // boxShadow:
-              ),
-
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-
-                children: [
-
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                order.productName,
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface),
-                              ),
-
-                              const SizedBox(height: 4),
-
-                              Text(
-                                'Size: ${order.size}',
-                                style:  TextStyle(fontSize: 14, color: isDark ? Colors.blue.shade300 : Colors.blue),
-                              ),
-                            ],
-                          ),
-                      ),
-
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 10 , vertical: 4),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.blue.shade900 : Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-
-                            child: Text(
-                              '${order.quantity} Dozen',
-                              style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade700, fontWeight: FontWeight.bold , fontSize: 12),
-                            ),
-                          ),
-
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.green.shade900.withOpacity(0.45) : Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-
-                            child: Text(
-                              'Total: ৳${order.totalPrice.toStringAsFixed(0)}',
-                              style: TextStyle(color: isDark ? Colors.green.shade200 : Colors.green.shade700 , fontSize: 12 , fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-
-
-                  const SizedBox(height: 8),
-
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_today,size: 14, color: Colors.grey),
-
-                      const SizedBox(width: 6),
-
-                      Text(
-                        'Deadline : ${order.deadline}',
-                        style: TextStyle(
-                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  if (order.descripton.isNotEmpty && order.descripton != 'N/A')...[
-
-                    const SizedBox(height: 8),
-
-                    Text(
-                      'Note: ${order.descripton}',
-                      style: TextStyle(
-                        color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-
-
-                ],
-              ),
-
-            );
-          },
+              children: _orders.map((order) => _buildOrderCard(order, isDark, onSurface)).toList(),
+          ),
       ),
 
-
-      bottomNavigationBar: workerOrder.isEmpty
+      bottomNavigationBar: _orders.isEmpty
           ? null
           : SafeArea(
         child: Padding(
@@ -1264,7 +1428,7 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: () => calculateTotal(workerOrder),
+              onTap: calculateTotal,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 child: Row(
@@ -1300,3 +1464,4 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
     );
   }
 }
+//AssignedOrder

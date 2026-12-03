@@ -481,22 +481,6 @@ class InventoryScreenState extends State<InventoryScreen>{
 
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
-      floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-
-          child: FloatingActionButton.extended(
-            onPressed: ()=> showAddProductDialog(context),    //not add yet
-            backgroundColor: primaryColor,
-            elevation: 3,
-            icon: const Icon(Icons.add, color: Colors.white, size: 20),
-            label: const Text(
-              "Add Product",
-              style: TextStyle(color: Colors.white , fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-          ),
-      ),
-
-
       body: SafeArea(
           child: Column(
             children: [
@@ -671,7 +655,7 @@ class InventoryScreenState extends State<InventoryScreen>{
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
+          /*ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: imageUrl != null && imageUrl.isNotEmpty
                 ? (imageUrl.startsWith('http')
@@ -693,7 +677,9 @@ class InventoryScreenState extends State<InventoryScreen>{
             ))
                 : buildImagePlaceholder(context),
           ),
-          const SizedBox(width: 12),
+          */
+          //const SizedBox(width: 12),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -794,7 +780,7 @@ class InventoryScreenState extends State<InventoryScreen>{
                             style: const TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                           Text(
-                            "${selectedSedtion == 'Store' ? storeQty : selectedSedtion == 'Godown' ? godownQty : factoryQty} pcs",
+                            "${selectedSedtion == 'Store' ? storeQty : selectedSedtion == 'Godown' ? godownQty : factoryQty} Dozen",
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -1278,3 +1264,5 @@ class InventoryScreenState extends State<InventoryScreen>{
     );
   }
 }
+
+//pcs

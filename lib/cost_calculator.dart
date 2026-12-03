@@ -55,27 +55,6 @@ class SavedProductCost{
   }
 
 
-  /* SavedProductCost.fromMap(String id , Map<String , dynamic> map){
-
-    return SavedProductCost(
-        id: id,
-        productName: map['productName'] ?? '',
-        totalQuantity: map['totalQuantity'] ?? 0,
-        totalCost: (map['totalCost'] as num).toDouble(),
-        costPerPis: (map['costPerPis'] as num).toDouble(),
-        costBreakdown: (map['costBreakdown'] as List? ?? []).map((item){
-          return CostElement(
-              name: item['name'] ?? '',
-              amount: (item['amount'] as num).toDouble(),
-          );
-        }).toList(),
-    );
-
-    */
-
-
-
-
   factory SavedProductCost.fromMap(
       String id,
       Map<String, dynamic> map,
@@ -339,13 +318,13 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
                               trailing: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFDDF5E8),
+                                  color: isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
 
                                 child: Text(
                                   "Cost Per Pis: ৳${product.costPerPis.toStringAsFixed(1)}",
-                                  style: TextStyle(color: isDark ? primaryColor : Colors.black87, fontWeight: FontWeight.bold, fontSize: 13),
+                                  style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                               ),
 
@@ -926,7 +905,7 @@ class ProductDetailScreen extends StatelessWidget {
         elevation: 0.5,
         title: Text(
           product.productName,
-          style: const TextStyle(color: Colors.black87, fontSize: 22, fontWeight: FontWeight.bold),
+          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         iconTheme: IconThemeData(color: Colors.white),
@@ -1009,6 +988,4 @@ class ProductDetailScreen extends StatelessWidget {
     );
   }
 }
-//globalSavedProducts
-//label
-//costPerPis: (map['costPerPis'] as num).toDouble(),
+//appBar

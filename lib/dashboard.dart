@@ -74,6 +74,8 @@ class _DashboardState extends State<Dashboard> {
   }
 
   Widget _navItem(IconData icon, String label, int index) {
+
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool isSelected = selectedIndex == index;
 
     return Expanded(
@@ -83,7 +85,7 @@ class _DashboardState extends State<Dashboard> {
         children: [
           Material(
             color: isSelected
-                ? const Color(0xFFDDF5E8)
+                ? (isDark ? Colors.grey.shade900 : Colors.grey.shade200)
                 : Colors.transparent,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,

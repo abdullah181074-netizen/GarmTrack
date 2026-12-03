@@ -991,6 +991,103 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
   final TextEditingController  amountController = TextEditingController();
 
   late final String fixedDateString;
+  
+  
+  Future<void> saveLedgerToFirestore() async{
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    
+    if(uid == null){
+      throw Exception('User is not logged in');
+    }
+    
+    final now = DateTime.now();
+    
+    final dateId = '${now.year}-${now.month.toString().padLeft(2,'0')}-${now.day.toString().padLeft(2,'0')}';
+
+    final docRef = FirebaseFirestore.instance.collection('dailyLedger').doc('${uid}_$dateId');
+
+    await FirebaseFirestore.instance.runTransaction((transaction) async{
+      final snapshot = await transaction.get(docRef);
+
+      List<dynamic> existingEntries = [];
+
+      if(snapshot.exists){
+        existingEntries = List<dynamic>.from(snapshot.data()?['entries'] ?? []);
+      }
+
+
+      final newEntries = sessionEntries.map((entry) {
+        return{
+          'id' : entry.id,
+          'title' : entry.title,
+          'amount' : entry.amount,
+          'type' : entry.type,
+        };
+      }).toList();
+
+      transaction.set(
+        docRef,
+        {
+          'ownerUid' : uid,
+          'date' : fixedDateString,
+          'entries' : [...existingEntries, ...newEntries],
+          'updateAt' : FieldValue.serverTimestamp(),
+        },
+
+        SetOptions(merge: true),
+      );
+    });
+  }
+
+
+
+  Future<void> loadLedgerFromFirestore() async{
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null) return;
+
+    try{
+
+      final snapshot = await FirebaseFirestore.instance.collection('dailyLedger').where('ownerUid' , isEqualTo: uid).get();
+
+      globalLedgerRecords.clear();
+
+      for(final doc in snapshot.docs){
+
+        final data =doc.data();
+
+        final entries = (data['entries'] as List<dynamic>? ?? [])
+            .map((entry) {
+          return LedgerEntry(
+            id: entry['id'] ?? '',
+            title: entry['title'] ?? '',
+            amount: (entry['amount'] as num).toDouble(),
+            type: entry['type'] ?? 'Cost',
+          );
+        }).toList();
+
+
+        globalLedgerRecords.add(
+          DailyLedgerRecord(
+              date: data['date'] ?? '',
+              entries: entries,
+          ),
+        );
+      }
+
+
+      globalLedgerRecords.sort(
+          (a,b) => b.date.compareTo(a.date),
+      );
+
+      if(mounted){
+        setState(() {});
+      }
+    } catch (e) {
+      debugPrint('Ledger loading error: $e');
+    }
+  }
 
   @override
 
@@ -998,6 +1095,8 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
     super.initState();
     final now = DateTime.now();
     fixedDateString = "${now.day.toString().padLeft(2,'0')} ${getMonthName(now.month)} ${now.year}";
+
+    loadLedgerFromFirestore();
   }
 
   String getMonthName(int month){
@@ -1111,7 +1210,7 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
   }
 
 
-  void saveLedgerRecord(){
+  Future<void> saveLedgerRecord() async{
 
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -1123,31 +1222,49 @@ class DailyLedgerEnteryScreenState extends State<DailyLedgerEnteryScreen>{
       return;
     }
 
-    final existingIndex = globalLedgerRecords.indexWhere((r) => r.date == fixedDateString);
+    try{
 
-    if(existingIndex >= 0){
-      globalLedgerRecords[existingIndex].entries.addAll(List.from(sessionEntries));
-    }
+      await saveLedgerToFirestore();
 
-    else{
-      globalLedgerRecords.add(
-        DailyLedgerRecord(
+      final existingIndex = globalLedgerRecords.indexWhere((r) => r.date == fixedDateString);
+
+      if(existingIndex >= 0){
+        globalLedgerRecords[existingIndex].entries.addAll(List.from(sessionEntries));
+      }
+
+      else{
+        globalLedgerRecords.add(
+          DailyLedgerRecord(
             date: fixedDateString,
             entries: List.from(sessionEntries),
+          ),
+        );
+      }
+
+      //latest date stays on Top
+      globalLedgerRecords.sort((a,b) => b.date.compareTo(a.date));
+
+      sessionEntries.clear();
+
+      if(!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Saved Successfully", style: TextStyle(color: isDark ? Colors.white : Colors.black87)),backgroundColor: Color(0xFF15966A)),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+
+      debugPrint('Ledger save error : $e');
+
+      if(!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save ledger: $e'),
+        backgroundColor: Colors.redAccent,
         ),
       );
     }
-
-    //latest date stays on Top
-    globalLedgerRecords.sort((a,b) => b.date.compareTo(a.date));
-
-    sessionEntries.clear();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-       SnackBar(content: Text("Saved Successfully", style: TextStyle(color: isDark ? Colors.white : Colors.black87)),backgroundColor: Color(0xFF15966A)),
-    );
-
-    Navigator.pop(context);
   }
 
 

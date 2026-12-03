@@ -800,7 +800,7 @@ class AssignProductScreenState extends State<AssignProductScreen>{
 
       //WorkerDatabase.changes.value++;
 
-      NotificationDatabase.add(
+      await NotificationDatabase.add(
           type: NotificationType.update,
           target: NotificationTarget.production,
           icon: Icons.assignment_turned_in_outlined,

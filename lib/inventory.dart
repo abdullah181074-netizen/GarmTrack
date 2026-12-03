@@ -399,7 +399,7 @@ class InventoryScreenState extends State<InventoryScreen>{
 
       await loadInventory();
 
-      NotificationDatabase.add(
+      await NotificationDatabase.add(
         type: NotificationType.update,
         target: NotificationTarget.inventory,
         icon: Icons.swap_horiz,

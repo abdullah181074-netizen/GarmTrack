@@ -444,7 +444,7 @@ class ProductionScreenState extends State<ProductionScreen>{
       await syncInventoryItem(order, completed);
       await applyStatus(order, completed);
 
-      NotificationDatabase.add(
+      await NotificationDatabase.add(
         type: completed ? NotificationType.update : NotificationType.reminder,
         target: NotificationTarget.production,
         icon: completed ? Icons.check_circle_outline : Icons.schedule,
@@ -1367,8 +1367,3 @@ class ArchivedOrdersScreen extends StatelessWidget {
     );
   }
 }
-
-//syncInventoryItem
-//AssignedOrder
-//startListening
-//section

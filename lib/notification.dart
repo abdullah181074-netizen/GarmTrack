@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 
 enum NotificationType{update , reminder , alert}
@@ -28,6 +31,59 @@ class AppNotification {
     required this.createAt,
     this.isRead = false,
 });
+
+
+  Map<String , dynamic> toMap(String uid){
+    return {
+      'ownerUid' : uid,
+      'type' : type.name,
+      'target' : target.name,
+      'iconCodePoint' : icon.codePoint,
+      'iconFontFamily' : icon.fontFamily,
+      'title' : title,
+      'message' : message,
+      'createdAt' : Timestamp.fromDate(createAt),
+      'isRead' : isRead,
+    };
+  }
+
+  factory AppNotification.fromFireStore(
+      DocumentSnapshot<Map<String , dynamic>> doc){
+
+    final data = doc.data()!;
+
+    final type = NotificationType.values.firstWhere(
+            (e) => e.name == data['type'],
+            orElse: () => NotificationType.update,
+    );
+
+
+    final target = NotificationTarget.values.firstWhere(
+        (e) => e.name == data['target'],
+        orElse: ()=> NotificationTarget.none,
+    );
+
+    final timestamp = data['createdAt'] as Timestamp?;
+
+    return AppNotification(
+        id: doc.id,
+        type: type,
+        target: target,
+        icon: IconData(
+          (data['iconCodePoint'] as num?)?.toInt()
+              ?? Icons.notifications_none_rounded.codePoint,
+          fontFamily: data['iconFontFamily'] as String? ?? 'MaterialIcons',
+          fontPackage: data['iconFontPackage'] as String?,
+        ),
+        title: data['title'] ?? '',
+        message: data['message'] ?? '',
+        createAt: timestamp?.toDate() ?? DateTime.now(),
+
+        isRead: data['isRead'] ?? false,
+    );
+
+  }
+
 }
 
 
@@ -47,6 +103,9 @@ class NotificationDatabase{
 
   static bool dotDismissed = false;
 
+
+  static StreamSubscription<QuerySnapshot<Map<String ,dynamic>>>? notificationSubscription;
+
   static int get unreadCount => items.where((n)=> !n.isRead).length;
 
   static int countOf(NotificationType? type){
@@ -58,38 +117,90 @@ class NotificationDatabase{
 
 
 
-  static void add({
+  static void startListening(){
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null) return;
+
+    notificationSubscription?.cancel();
+
+    notificationSubscription = FirebaseFirestore.instance.collection('notification').where('ownerUid' , isEqualTo: uid).snapshots().listen((snapshot){
+      items.clear();
+
+      for(final doc in snapshot.docs){
+        items.add(AppNotification.fromFireStore(doc));
+      }
+
+
+      items.sort(
+          (a,b) => b.createAt.compareTo(a.createAt),
+      );
+
+      if(items.length > maxItems){
+        items.removeRange(maxItems, items.length);
+      }
+
+      notify();
+
+
+    }, onError: (error){
+      debugPrint('Notification loading error: $error');
+    }
+
+    );
+  }
+
+
+  static Future<void> stopListening() async{
+    await notificationSubscription?.cancel();
+    notificationSubscription = null;
+  }
+
+
+
+  static Future<void> add({
     required NotificationType type,
     required String title,
     required String message,
 
     NotificationTarget target = NotificationTarget.none,
     IconData icon = Icons.notifications_none_rounded,
-}){
-    counter++;
+}) async {
 
-    items.insert(
-      0,
-      AppNotification(
-          id: '${DateTime.now().millisecondsSinceEpoch}_$counter',
-          type: type,
-          target: target,
-          icon: icon,
-          title: title,
-          message: message,
-          createAt: DateTime.now(),
-      ),
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null) return;
+
+    final docRef = FirebaseFirestore.instance.collection('notification').doc();
+
+    final notification = AppNotification(
+        id: docRef.id,
+        type: type,
+        target: target,
+        icon: icon,
+        title: title,
+        message: message,
+        createAt: DateTime.now(),
     );
 
+    try{
 
-    if(items.length > maxItems){
-      items.removeRange(maxItems, items.length);
+      await docRef.set(notification.toMap(uid));
+
+      items.insert(0, notification);
+
+      if(items.length > maxItems){
+        items.removeRange(maxItems, items.length);
+      }
+
+      dotDismissed = false;
+
+      notify();
+    } catch (e) {
+      debugPrint('Failed to save notification : $e');
+      rethrow;
     }
-
-    dotDismissed  = false;
-
-    notify(defer: true);
-
   }
 
 
@@ -105,8 +216,18 @@ class NotificationDatabase{
     if(oneckeys.contains(key)) return false;
     oneckeys.add(key);
 
+    unawaited(
+        add(
+            type: type ,
+            title: title ,
+            message:  message ,
+            target: target ,
+            icon:  icon,
+        ).catchError((e){
+          debugPrint('Add once error: $e');
+        }),
+    );
 
-    add(type: type , title: title , message:  message , target: target , icon:  icon);
     return true;
   }
 
@@ -114,29 +235,63 @@ class NotificationDatabase{
     if(dotDismissed) return;
 
     dotDismissed = true;
-    notify(defer: true);
+    notify();
   }
 
-  static void markRead(AppNotification n){
+  static Future<void> markRead(AppNotification n) async{
     if(n.isRead) return;
+
+    final oldValue = n.isRead;
+
     n.isRead = true;
     notify();
+
+    try{
+      await FirebaseFirestore.instance.collection('notification').doc(n.id).update({'isRead' : true});
+    } catch (e){
+      n.isRead = oldValue;
+      notify();
+
+      debugPrint('Mark read error: $e');
+    }
   }
 
-  static void markAllRead(){
+  static Future<void> markAllRead() async{
+
+    final batch = FirebaseFirestore.instance.batch();
+
     for(final n in items){
-      n.isRead = true;
+      if(!n.isRead){
+        n.isRead = true;
+
+        final ref = FirebaseFirestore.instance.collection('notification').doc(n.id);
+
+        batch.update(ref, {'isRead' : true});
+      }
     }
     notify();
+
+    try{
+      await batch.commit();
+    } catch (e){
+      debugPrint('Mark all read error: $e');
+    }
   }
 
-  static void remove(AppNotification n){
+  static Future<void> remove(AppNotification n) async{
+
     items.removeWhere((x)=> x.id == n.id);
     notify();
+
+    try{
+      await FirebaseFirestore.instance.collection('notification').doc(n.id).delete();
+    } catch (e) {
+      debugPrint('Delete notification error : $e');
+    }
   }
 
 
-  static void restore(AppNotification n){
+  static Future<void> restore(AppNotification n) async{
     if(items.any((x) => x.id == n.id)) return;
 
     items.add(n);
@@ -144,17 +299,48 @@ class NotificationDatabase{
     items.sort((a,b) => b.createAt.compareTo(a.createAt));
 
     notify();
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null)return;
+
+    try{
+      await FirebaseFirestore.instance.collection('notification').doc(n.id).set(n.toMap(uid));
+    } catch (e) {
+      debugPrint('Restore notification error : $e');
+    }
   }
 
 
-  static void clearAll(){
+  static Future<void> clearAll() async{
+
+    final batch = FirebaseFirestore.instance.batch();
+
+    for(final n in items){
+
+      final ref = FirebaseFirestore.instance.collection('notification').doc(n.id);
+
+      batch.delete(ref);
+    }
     items.clear();
     notify();
+
+    try{
+      await batch.commit();
+    } catch (e) {
+      debugPrint('Clear all error: $e');
+    }
   }
 
-  static void toggleRead(AppNotification n) {
+  static Future<void> toggleRead(AppNotification n) async{
     n.isRead = !n.isRead;
     notify();
+
+    try{
+      await FirebaseFirestore.instance.collection('notification').doc(n.id).update({'isRead' : n.isRead});
+    } catch (e) {
+      debugPrint('Toggle read error: $e');
+    }
   }
 
 
@@ -186,6 +372,19 @@ class NotificationScreen extends StatefulWidget{
 class NotificationScreenState extends State<NotificationScreen>{
 
   static const primaryColor = Color(0xFF15966A);
+
+  @override
+  void initState(){
+    super.initState();
+
+    NotificationDatabase.startListening();
+  }
+
+  @override
+  void dispose(){
+    NotificationDatabase.stopListening();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context){
@@ -278,10 +477,6 @@ class NotificationScreenState extends State<NotificationScreen>{
                   ),
 
                   onTap: () => NotificationDatabase.markRead(n),
-
-                  //onTap: () => NotificationDatabase.toggleRead(n),
-
-
                 ),
               );
             },

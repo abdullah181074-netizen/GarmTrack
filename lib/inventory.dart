@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
@@ -176,16 +178,93 @@ class InventoryScreenState extends State<InventoryScreen>{
   String selectedSedtion = 'All';
   String searchQuery = '';
 
-
-
   List<InventoryItem> get inventoryList => InventoryDatabase.items;
+
+  List inventoryItems = [];
+  bool isLoading = true;
 
 
   @override
   void initState(){
     super.initState();
+    //WorkerDatabase.changes.addListener(onProductionChanged);
+    loadInventory();
+  }
 
-    WorkerDatabase.changes.addListener(onProductionChanged);
+  Future<void> loadInventory() async{
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null) {
+      if(mounted) setState(()=> isLoading = false);
+      return;
+    }
+
+    if(mounted) setState(()=> isLoading = true);
+
+    try{
+      final snap = await FirebaseFirestore.instance
+          .collection('inventory')
+          .where('ownerUid' , isEqualTo: uid).get();
+
+      final rows = snap.docs.map((doc){
+        final data = Map<String , dynamic>.from(doc.data());
+
+        data['docId'] = doc.id;
+        return data;
+      }).toList();
+
+
+      if(mounted){
+        setState((){
+          inventoryItems = rows;
+          isLoading = false;
+        });
+      }
+    } catch (e){
+      debugPrint('Failed to load inventory: $e');
+
+      if(mounted) setState(()=> isLoading = false);
+    }
+  }
+
+
+
+
+  Future<void> saveOrderToInventoryFirestore(AssignedOrder order) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    final productKey =
+        '${order.productName.trim().toLowerCase()}_${order.size.trim()}';
+    final docRef = FirebaseFirestore.instance
+        .collection('inventory')
+        .doc('${uid}_$productKey');
+
+    await FirebaseFirestore.instance.runTransaction((tx) async {
+      final snap = await tx.get(docRef);
+      final data = snap.data() ?? {};
+
+      final currentStore = (data['store'] as num?)?.toDouble() ?? 0;
+      final currentGodown = (data['godown'] as num?)?.toDouble() ?? 0;
+      final currentFactory = (data['factory'] as num?)?.toDouble() ?? 0;
+
+      final addedQty = order.quantityDozen;
+      final nextFactory = currentFactory + addedQty;
+      final nextTotal = currentStore + currentGodown + nextFactory;
+
+      tx.set(docRef, {
+        'ownerUid': uid,
+        'productName': order.productName.trim(),
+        'size': order.size.trim(),
+        'sector': 'Factory',
+        'store': currentStore,
+        'godown': currentGodown,
+        'factory': nextFactory,
+        'total': nextTotal,
+        'lastBatchNo': order.batchNo,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    });
   }
 
 
@@ -240,75 +319,120 @@ class InventoryScreenState extends State<InventoryScreen>{
   }
 
 
-  bool transferStock(InventoryItem item , String from , String to , int amount){
+  Future<bool> transferStock(Map<String , dynamic> item , String fromLocation , String toLocation , int amount) async{
 
-    if(amount <= 0)
+    if(amount <= 0 || fromLocation == toLocation) {
       return false;
+    }
 
-    int sourceQty = 0;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
 
-    if(from == 'Store')
-      sourceQty = item.storeQty;
-    if(from == 'Godown')
-      sourceQty = item.godownQty;
-    if(from == 'Factory')
-      sourceQty = item.factoryQtyy;
+    if(uid == null) return false;
+
+    final docId = item['docId']?.toString();
+
+    if(docId == null || docId.isEmpty){
+      debugPrint('Inventory document Id not found');
+      return false;
+    }
+
+    final docRef = FirebaseFirestore.instance.collection('inventory').doc(docId);
 
 
-    if(sourceQty < amount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Insufficient stock in $from! Available: $sourceQty'),
-            backgroundColor: Colors.red,
-        ),
+    try{
+
+      await FirebaseFirestore.instance.runTransaction((transaction) async{
+
+        final snapshot = await transaction.get(docRef);
+
+        if(!snapshot.exists){
+          throw Exception('Inventory item not found');
+        }
+
+        final data = snapshot.data()!;
+
+        if(data['ownerUid'] != uid){
+          throw Exception('You cannot update another user inventory');
+        }
+
+
+        double store = (data['store'] as num?)?.toDouble() ?? 0;
+        double godown = (data['godown'] as num?)?.toDouble() ?? 0;
+        double factory = (data['factory'] as num?)?.toDouble() ?? 0;
+
+        double sourceQty = 0;
+
+        if (fromLocation == 'Store') sourceQty = store;
+        if (fromLocation == 'Godown') sourceQty = godown;
+        if (fromLocation == 'Factory') sourceQty = factory;
+
+        if (sourceQty < amount) {
+          throw Exception(
+            'Insufficient stock! Available: ${sourceQty.toStringAsFixed(0)}',
+          );
+        }
+
+        // Deduct from source
+        if (fromLocation == 'Store') store -= amount;
+        if (fromLocation == 'Godown') godown -= amount;
+        if (fromLocation == 'Factory') factory -= amount;
+
+
+        // Add to destination
+        if (toLocation == 'Store') store += amount;
+        if (toLocation == 'Godown') godown += amount;
+        if (toLocation == 'Factory') factory += amount;
+
+        // Calculate total stock
+        final total = store + godown + factory;
+
+        // Save all quantities in Firestore
+        transaction.update(docRef, {
+          'store': store,
+          'godown': godown,
+          'factory': factory,
+          'total': total,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+
+      });
+
+      await loadInventory();
+
+      NotificationDatabase.add(
+        type: NotificationType.update,
+        target: NotificationTarget.inventory,
+        icon: Icons.swap_horiz,
+        title: 'Stock Transferred ($fromLocation → $toLocation)',
+        message:
+        '$amount Dozen moved from $fromLocation to $toLocation',
       );
+
+
+      if(mounted){
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$amount Dozen successfully moved to $toLocation!'),
+          backgroundColor: const Color(0x15966A),
+          ),
+        );
+      }
+
+      return true;
+    } catch (e){
+      debugPrint('Stock transfer error : $e');
+
+      if(mounted){
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Transfer Failed: $e'),
+          backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+
       return false;
     }
 
 
-    setState(() {
-
-      //deduct from source
-
-      if(from == 'Store')
-        item.storeQty -= amount;
-
-      if(from == 'Godown')
-        item.godownQty -= amount;
-
-      if(from == 'Factory')
-        item.factoryQtyy -= amount;
-
-
-      //add to destination
-
-      if(to == 'Store')
-        item.storeQty += amount;
-
-      if(to == 'Godown')
-        item.godownQty += amount;
-
-      if(to == 'Factory')
-        item.factoryQtyy += amount;
-
-    });
-
-    NotificationDatabase.add(
-        type: NotificationType.update,
-        target: NotificationTarget.inventory,
-        icon: Icons.swap_horiz,
-        title: 'Stock Transferred ($from → $to)',
-        message:
-                '$amount Dozen of ${item.name} (${item.size}) moved from $from to $to',
-    );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text('Transferred $amount Dozen of ${item.name} (${item.size}) to $to!'),
-          backgroundColor: const Color(0xFF15966A),
-      ),
-    );
-    return true;
   }
 
 
@@ -323,8 +447,35 @@ class InventoryScreenState extends State<InventoryScreen>{
 
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
 
+
+
+    final query = searchQuery.trim().toLowerCase();
+
+
+    final filteredItems = inventoryItems.where((item) {
+      final name = (item['productName'] ?? '').toString().toLowerCase();
+      final size = (item['size'] ?? '').toString().toLowerCase();
+
+      final store = (item['store'] as num?)?.toDouble() ?? 0;
+      final godown = (item['godown'] as num?)?.toDouble() ?? 0;
+      final factory = (item['factory'] as num?)?.toDouble() ?? 0;
+
+      final matchesSearch =
+          name.contains(query) || size.contains(query);
+
+      if (!matchesSearch) return false;
+
+      if (selectedSedtion == 'Store') return store > 0;
+      if (selectedSedtion == 'Godown') return godown > 0;
+      if (selectedSedtion == 'Factory') return factory > 0;
+
+      return true;
+    }).toList();
+
     //pull tha lasest completed / pending orders
-    InventoryDatabase.syncWithProduction();
+    //InventoryDatabase.syncWithProduction();
+
+    //loadInventory();
 
     return Scaffold(
 
@@ -409,32 +560,43 @@ class InventoryScreenState extends State<InventoryScreen>{
               ),
 
 
-
-
               const Divider(height: 1, color: Colors.black12),
 
               Expanded(
-                  child: FilteredItems.isEmpty
-                      ? Center(
-                    child: Text(
-                      "No items found for $selectedSedtion",
-                      style: TextStyle(color: Colors.grey.shade600),
-                    ),
-                  )
-                      : ListView.builder(
-
-
-                      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 80),
-                      itemCount: FilteredItems.length,
-                      itemBuilder: (context , index){
-                        final item = FilteredItems[index];
-                        return buildInventoryCard(item , primaryColor);
-                      },
+                child: RefreshIndicator(
+                  onRefresh: loadInventory,
+                   child: isLoading
+                       ? const Center(child: CircularProgressIndicator())
+                       : filteredItems.isEmpty
+                       ? ListView(
+                           children: [
+                            const SizedBox(height: 120),
+                            Center(
+                              child: Text(
+                                "No items found for $selectedSedtion",
+                                 style: TextStyle(color: Colors.grey.shade600),
+                              ),
+                            ),
+                          ],
+                   )
+                   : ListView.builder(
+                     padding: const EdgeInsets.only(
+                       left: 16,
+                       right: 16,
+                       top: 16,
+                       bottom: 80,
+                     ),
+                     itemCount: filteredItems.length,
+                     itemBuilder: (context, index) {
+                      final item = filteredItems[index];
+                      return buildInventoryCard(item, primaryColor);
+                    },
                   ),
+                ),
               ),
             ],
           ),
-      ),
+      )
 
     );
   }
@@ -478,20 +640,26 @@ class InventoryScreenState extends State<InventoryScreen>{
   }
 
 
-  Widget buildInventoryCard(InventoryItem item , Color primaryColor){
-
+  Widget buildInventoryCard(Map<String, dynamic> item, Color primaryColor) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
+
+    final String name = (item['productName'] ?? item['name'] ?? '').toString();
+    final String size = (item['size'] ?? '').toString();
+    final String? imageUrl = item['imageUrl'] as String?;
+
+    final int storeQty = ((item['store'] ?? item['storeQty'] ?? 0) as num).toInt();
+    final int godownQty = ((item['godown'] ?? item['godownQty'] ?? 0) as num).toInt();
+    final int factoryQty = ((item['factory'] ?? item['factoryQtyy'] ?? 0) as num).toInt();
+    final int totalQty = ((item['total'] ?? item['totalQty'] ?? (storeQty + godownQty + factoryQty)) as num).toInt();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
-
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Theme.of(context).dividerColor),
-
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -500,176 +668,60 @@ class InventoryScreenState extends State<InventoryScreen>{
           ),
         ],
       ),
-
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-
         children: [
-
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-
-            child: item.imageUrl != null && item.imageUrl !.isNotEmpty
-              ?Image.file(
-              File(item.imageUrl!),
+            child: imageUrl != null && imageUrl.isNotEmpty
+                ? (imageUrl.startsWith('http')
+                ? Image.network(
+              imageUrl,
               width: 50,
               height: 50,
               fit: BoxFit.cover,
-              errorBuilder: (context, error , stackTrace) => buildImagePlaceholder(context),
+              errorBuilder: (context, error, stackTrace) =>
+                  buildImagePlaceholder(context),
             )
-                :buildImagePlaceholder(context),
+                : Image.file(
+              File(imageUrl),
+              width: 50,
+              height: 50,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  buildImagePlaceholder(context),
+            ))
+                : buildImagePlaceholder(context),
           ),
-
-
           const SizedBox(width: 12),
-
-
-          //Right content column
-
           Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                    children: [
-
-                      Row(
-
-                        children: [
-                          Text(
-                            item.name,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: isDark ? Colors.grey.shade50 : Colors.black87,
-                            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: isDark ? Colors.grey.shade50 : Colors.black87,
                           ),
-
-                          const SizedBox(width: 8),
-
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-
-                            decoration: BoxDecoration(
-                              color: isDark? const Color(0xFF2c2c2c) : Colors.grey.shade200,
-
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-
-                            child: Text(
-                              "Size: ${item.size}",
-                              style: TextStyle(
-                                color: onSurface,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-
-
-                      //total badge shown on 'all' tab
-
-                      if(selectedSedtion == 'All')
+                        ),
+                        const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10 , vertical: 4 ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: isDark ? primaryColor : const Color(0xFFDDF5E8),
-                            borderRadius: BorderRadius.circular(20),
+                            color: isDark ? const Color(0xFF2c2c2c) : Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            "Total: ${item.totalQty}",
+                            "Size: $size",
                             style: TextStyle(
-                              color: isDark ? Colors.white : primaryColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 10),
-
-
-                  if(selectedSedtion == 'All') ...[
-                    Row(
-                      children: [
-                        buildStockBadge("Store" , item.storeQty , isDark ? Colors.white : primaryColor, isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8)),
-
-                        const SizedBox(width: 8),
-
-                        buildStockBadge("Godown" , item.godownQty , isDark ? Colors.white : primaryColor, isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8)),
-
-                        const SizedBox(width: 8),
-
-                        buildStockBadge("Factory" , item.factoryQtyy , isDark ? Colors.white : primaryColor, isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8)),
-                      ],
-                    ),
-
-
-                  ] else...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                      children: [
-
-                        Row(
-                          children: [
-                            Icon(
-                              selectedSedtion == 'Store' ? Icons.store
-                                  : selectedSedtion == 'Godown' ? Icons.warehouse : Icons.factory,
-                              color: primaryColor,
-                              size: 18,
-                            ),
-
-                            const SizedBox(width: 6),
-                            Text(
-                              "In $selectedSedtion: ",
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
-                            ),
-
-                            Text(
-                              "${selectedSedtion == 'Store' ? item.storeQty: selectedSedtion == 'Godown' ? item.godownQty : item.factoryQtyy} pcs",
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.grey.shade500 : Colors.black87,
-                              ),
-                            ),
-                          ],
-                        ),
-
-
-                        //Move stock button
-
-                        OutlinedButton.icon(
-
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: primaryColor,
-                            side: BorderSide(color: primaryColor.withOpacity(0.4)),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
-                          onPressed: ()=> showTransferBottomSheet(
-                            context,
-                            item,
-                            primaryColor,
-                            initialFrom: selectedSedtion,
-                          ),
-
-                          icon: const Icon(Icons.swap_horiz, size: 14),
-                          label: const Text(
-                            "Move Stock",
-                            style: TextStyle(
+                              color: onSurface,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -677,13 +729,114 @@ class InventoryScreenState extends State<InventoryScreen>{
                         ),
                       ],
                     ),
+                    if (selectedSedtion == 'All')
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isDark ? primaryColor : const Color(0xFFDDF5E8),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          "Total: $totalQty",
+                          style: TextStyle(
+                            color: isDark ? Colors.white : primaryColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                if (selectedSedtion == 'All') ...[
+                  Row(
+                    children: [
+                      buildStockBadge(
+                        "Store",
+                        storeQty,
+                        isDark ? Colors.white : primaryColor,
+                        isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8),
+                      ),
+                      const SizedBox(width: 8),
+                      buildStockBadge(
+                        "Godown",
+                        godownQty,
+                        isDark ? Colors.white : primaryColor,
+                        isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8),
+                      ),
+                      const SizedBox(width: 8),
+                      buildStockBadge(
+                        "Factory",
+                        factoryQty,
+                        isDark ? Colors.white : primaryColor,
+                        isDark ? Colors.grey.shade800 : const Color(0xFFDDF5E8),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            selectedSedtion == 'Store'
+                                ? Icons.store
+                                : selectedSedtion == 'Godown'
+                                ? Icons.warehouse
+                                : Icons.factory,
+                            color: primaryColor,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            "In $selectedSedtion: ",
+                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                          Text(
+                            "${selectedSedtion == 'Store' ? storeQty : selectedSedtion == 'Godown' ? godownQty : factoryQty} pcs",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.grey.shade100 : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: primaryColor,
+                          side: BorderSide(color: primaryColor.withOpacity(0.4)),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        onPressed: () => showTransferBottomSheet(
+                          context,
+                          item,
+                          primaryColor,
+                          initialFrom: selectedSedtion,
+                        ),
+                        icon: const Icon(Icons.swap_horiz, size: 14),
+                        label: const Text(
+                          "Move Stock",
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-              )
-          )
+              ],
+            ),
+          ),
         ],
       ),
-
     );
   }
 
@@ -749,13 +902,16 @@ class InventoryScreenState extends State<InventoryScreen>{
 
   void showTransferBottomSheet(
       BuildContext context,
-      InventoryItem item,
+      Map<String ,dynamic> item,
       Color primaryColor,{
         required String initialFrom,
   }){
 
     String fromLocation = initialFrom;
     String toLocation = initialFrom == 'Store' ? 'Godown' : 'Store';
+
+    final String itemName = (item['productName'] ?? item['name'] ?? '').toString();
+    final String itemSize = (item['size'] ?? '').toString();
 
     final TextEditingController amountController = TextEditingController();
 
@@ -793,7 +949,7 @@ class InventoryScreenState extends State<InventoryScreen>{
 
                         children: [
                           Text(
-                            "Transfer Stock: ${item.name}",
+                            "Transfer Stock: ${itemName}",
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface),
                           ),
 
@@ -805,7 +961,7 @@ class InventoryScreenState extends State<InventoryScreen>{
                             ),
 
                             child: Text(
-                              "Size: ${item.size}",
+                              "Size: ${itemSize}",
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: onSurface),
                             ),
                           ),
@@ -910,20 +1066,39 @@ class InventoryScreenState extends State<InventoryScreen>{
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                            onPressed: (){
+                            onPressed: () async{
+
                             if(fromLocation == toLocation){
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Source and Destination cannot be Same!'),)
+                                const SnackBar(content: Text('Source and Destination cannot be same!'),
+                                ),
                               );
+
                               return;
                             }
 
                             final amount = int.tryParse(amountController.text) ?? 0;
 
-                            if(transferStock(item, fromLocation, toLocation, amount)){
+                            if(amount <=0){
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Enter a valid quantity'),
+                                ),
+                              );
+
+                              return;
+                            }
+
+                            final success = await transferStock(
+                                item,
+                                fromLocation,
+                                toLocation,
+                                amount,
+                            );
+
+                            if(success && ctx.mounted){
                               Navigator.pop(ctx);
                             }
-                            } ,
+                            },
                             child: const Text(
                               "Confirm Transfer",
                               style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),

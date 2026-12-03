@@ -153,7 +153,7 @@ class HomeScreenState extends State<Home> {
   }
 
 
-   String _garmentsName = 'AL-Selim Garments';
+   String _garmentsName = '';
 
   @override
   void initState() {

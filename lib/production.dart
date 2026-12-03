@@ -353,48 +353,135 @@ class ProductionScreenState extends State<ProductionScreen>{
   }
 
 
+  Future<void> syncInventoryItem(AssignedOrder order, bool completed) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    final productKey =
+        '${order.productName.trim().toLowerCase()}_${order.size.trim()}';
+
+    final docRef = FirebaseFirestore.instance
+        .collection('inventory')
+        .doc('${uid}_$productKey');
+
+    final String? firestoreorderId = order.docId;
+
+    if(firestoreorderId == null || firestoreorderId.isEmpty){
+      throw Exception('Order document ID is missing. Can not sync inventory');
+    }
+
+    final String orderId = firestoreorderId;
+
+    final quantity = order.quantityDozen.toDouble();
+
+    await FirebaseFirestore.instance.runTransaction((transaction) async{
+
+      final snapshot = await transaction.get(docRef);
+      final data = snapshot.data() ?? {};
+
+      final processedOrders = List<String>.from(data['processedOrderIds'] ?? []);
+
+      double store = (data['store'] as num?)?.toDouble() ?? 0;
+      double godown = (data['godown'] as num?)?.toDouble() ?? 0;
+      double factory = (data['factory'] as num?)?.toDouble() ?? 0;
+
+      if(completed){
+        if(processedOrders.contains(orderId)) return;
+
+        factory += quantity;
+        processedOrders.add(orderId);
+      } else {
+        if(!processedOrders.contains(orderId)) return;
+
+        if(factory < quantity){
+          throw Exception('Factory stock is insufficient to undo this completed order.');
+        }
+
+        factory -= quantity;
+        processedOrders.remove(orderId);
+      }
+
+
+      transaction.set(
+          docRef,
+          {
+            'ownerUid' : uid,
+            'productName' : order.productName.trim(),
+            'size' : order.size.trim(),
+            'sector' : 'Factory',
+            'store' : store,
+            'godown' : godown,
+            'factory' : factory,
+            'total' : store + godown + factory,
+            'processedOrderIds' : processedOrders,
+            'lastBatchNo' : order.batchNo,
+            'updatedAt' : FieldValue.serverTimestamp(),
+          },
+
+          SetOptions(merge: true),
+      );
+    });
+
+
+  }
 
 
 
-  void applyStatus(AssignedOrder order , bool completed){
-    WorkerDatabase.setCompleted(order, completed);
+  Future<void> applyStatus(AssignedOrder order , bool completed) async {
 
-    updateOrderInFireStore(order, {
+    await updateOrderInFireStore(order, {
       'isCompleted' : completed,
       'completedDate' : completed ? Timestamp.now() : null,
     });
+
+    WorkerDatabase.setCompleted(order, completed);
   }
 
-  void setCompleted(AssignedOrder order , bool completed){
+  Future<void> setCompleted(AssignedOrder order, bool completed) async {
 
-    applyStatus(order, completed);
+    try{
 
-    NotificationDatabase.add(
+      await syncInventoryItem(order, completed);
+      await applyStatus(order, completed);
+
+      NotificationDatabase.add(
         type: completed ? NotificationType.update : NotificationType.reminder,
         target: NotificationTarget.production,
         icon: completed ? Icons.check_circle_outline : Icons.schedule,
-        title: completed ? '${order.batchNo} Completed' : '${order.batchNo} Back to Pending',
+        title: completed
+            ? '${order.batchNo} Completed'
+            : '${order.batchNo} Back to Pending',
         message: '${order.productName} (${order.quantity} Dozen) status Updated.',
-    );
+      );
 
-    ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-          content: Text(
-            completed
-                ? '${order.batchNo} marked as completed'
-                : '${order.batchNo} moved back to pending',
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              completed
+                  ? '${order.batchNo} marked as completed'
+                  : '${order.batchNo} moved back to pending',
+            ),
+            backgroundColor: completed ? primaycolor : Colors.grey.shade800,
+            action: SnackBarAction(
+              label: 'UNDO',
+              textColor: Colors.white,
+              onPressed: () => setCompleted(order, !completed),
+            ),
           ),
+        );
+    } catch (e){
+      debugPrint('Production/Inventory sync error: $e');
 
-        backgroundColor: completed ? primaycolor : Colors.grey.shade800,
-        action: SnackBarAction(
-            label: 'UNDO',
-            textColor: Colors.white,
-            onPressed: ()=> WorkerDatabase.setCompleted(order, !completed),
+      if(!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update order: $e'),
+        backgroundColor: Colors.redAccent,
         ),
-      ),
-    );
+      );
+    }
   }
 
 
@@ -1280,3 +1367,8 @@ class ArchivedOrdersScreen extends StatelessWidget {
     );
   }
 }
+
+//syncInventoryItem
+//AssignedOrder
+//startListening
+//section

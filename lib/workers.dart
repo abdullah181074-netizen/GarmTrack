@@ -1464,4 +1464,3 @@ class WorkerOrdersScreenState extends State<WorkerOrdersScreen>{
     );
   }
 }
-//AssignedOrder

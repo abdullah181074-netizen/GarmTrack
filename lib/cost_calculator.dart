@@ -1,4 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:garmentstrack/cost_calculator.dart';
 
 class CostElement{
   String name;
@@ -30,18 +33,99 @@ class SavedProductCost{
     required this.costPerPis,
     required this.costBreakdown,
 });
+
+
+  Map<String , dynamic> toMap(){
+    return{
+      'id' : id,
+      'productName' : productName,
+      'totalQuantity' : totalQuantity,
+      'totalCost' : totalCost,
+      'costPerPis' : costPerPis,
+
+      'costBreakdown' : costBreakdown.map((item){
+        return{
+          'name' : item.name,
+          'amount' : item.amount,
+        };
+      }).toList(),
+
+      //'createdAt' : FieldValue.serverTimestamp(),
+    };
+  }
+
+
+  /* SavedProductCost.fromMap(String id , Map<String , dynamic> map){
+
+    return SavedProductCost(
+        id: id,
+        productName: map['productName'] ?? '',
+        totalQuantity: map['totalQuantity'] ?? 0,
+        totalCost: (map['totalCost'] as num).toDouble(),
+        costPerPis: (map['costPerPis'] as num).toDouble(),
+        costBreakdown: (map['costBreakdown'] as List? ?? []).map((item){
+          return CostElement(
+              name: item['name'] ?? '',
+              amount: (item['amount'] as num).toDouble(),
+          );
+        }).toList(),
+    );
+
+    */
+
+
+
+
+  factory SavedProductCost.fromMap(
+      String id,
+      Map<String, dynamic> map,
+      ) {
+    double getDouble(dynamic value) {
+      if (value == null) return 0.0;
+      if (value is num) return value.toDouble();
+
+      return double.tryParse(value.toString()) ?? 0.0;
+    }
+
+    int getInt(dynamic value) {
+      if (value == null) return 0;
+      if (value is num) return value.toInt();
+
+      return int.tryParse(value.toString()) ?? 0;
+    }
+
+    final List<dynamic> breakdown =
+    map['costBreakdown'] is List
+        ? map['costBreakdown']
+        : [];
+
+    return SavedProductCost(
+      id: id,
+      productName: map['productName']?.toString() ?? '',
+      totalQuantity: getInt(map['totalQuantity']),
+      totalCost: getDouble(map['totalCost']),
+
+      // Supports both old and new field names
+      costPerPis: getDouble(
+        map['costPerPis'] ?? map['CostPerPis'],
+      ),
+
+      costBreakdown: breakdown.map((item) {
+        final itemData = Map<String, dynamic>.from(item);
+
+        return CostElement(
+          name: itemData['name']?.toString() ?? '',
+          amount: getDouble(itemData['amount']),
+        );
+      }).toList(),
+    );
+  }
 }
 
 
 //list to store saved product across screen
 List<SavedProductCost> globalSavedProducts = [];
 
-
-
-//void main()
-
-
-//main list screen with search and cost button
 
 class PrductCostListScreen extends StatefulWidget{
 
@@ -55,6 +139,75 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
 
   static const primaryColor = Color(0xFF15966A);
   String searchQuery = '';
+
+  bool isLoading = true;
+  String? loadError;
+
+
+  CollectionReference<Map<String , dynamic>> get productCostCollection{
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if(user == null){
+      throw Exception('User is not Logged in');
+    }
+
+    return FirebaseFirestore.instance.collection('users').doc(user.uid).collection('productCosts');
+  }
+
+
+  Future<void> loadProducts() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        throw Exception('User is not logged in');
+      }
+
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      final data = doc.data();
+
+      final List<dynamic> savedData = data?['productCosts'] ?? [];
+
+      final products = savedData.map((item) {
+        final productData = Map<String, dynamic>.from(item);
+
+        return SavedProductCost.fromMap(
+          productData['id']?.toString() ?? '',
+          productData,
+        );
+      }).toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        globalSavedProducts = products;
+        isLoading = false;
+        loadError = null;
+      });
+
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        loadError = e.toString();
+      });
+
+      debugPrint('Error loading products: $e');
+    }
+  }
+
+
+  @override
+  void initState(){
+    super.initState();
+    loadProducts();
+  }
 
   @override
   Widget build(BuildContext context){
@@ -77,9 +230,7 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
               context,
               MaterialPageRoute(builder: (context) => AddProductCostScreen()),
             );
-            setState(() {
-              //refresh list upon return
-            });
+            await loadProducts();
           },
           backgroundColor: primaryColor,
           icon: Icon(Icons.add, color: Colors.white),
@@ -132,13 +283,17 @@ class ProductCostListScreenState extends State<PrductCostListScreen>{
             //Saved Product list
 
             Expanded(
-                child: filteredProducts.isEmpty ? Center(
-                  child: Text(
-                    "No Product Cost Found",
+                child: isLoading ? const Center(
+                  child: CircularProgressIndicator(),
+                ) : loadError != null
+                      ? Center(
+                          child: Text('Error: $loadError'),
+                )
 
-                    style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 15),
-                  ),
-                ):
+                : filteredProducts.isEmpty ? const Center(
+                  child: Text("No product Cost Found"),
+                )
+                :
                     ListView.builder(
 
                         padding: const EdgeInsets.all(16),
@@ -238,6 +393,8 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
 
   //No previous cost show in the screen
   List<CostElement> costElements = [];
+
+  bool isSaving = false;
 
 
   double get totalCost{
@@ -652,7 +809,8 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                         ),
                       ),
 
-                      onPressed: (){
+                      onPressed: isSaving ? null : () async{
+
                         if(productNameController.text.trim().isEmpty){
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -663,30 +821,78 @@ class AddProductCostScreenState extends State<AddProductCostScreen>{
                           return;
                         }
 
+                        if(isSaving) return;
 
-                        final newSavedProduct = SavedProductCost(
-                            id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        setState(() {
+                          isSaving = true;
+                        });
+
+
+                        try{
+
+                          final user = FirebaseAuth.instance.currentUser;
+
+                          if(user == null){
+                            throw Exception('Please login first');
+                          }
+
+                          final productId = DateTime.now().millisecondsSinceEpoch.toString();
+
+                          final newSavedProduct = SavedProductCost(
+                            id: productId,
                             productName: productNameController.text.trim(),
-                            totalQuantity: int.tryParse(totalQuantityController.text) ??1 ,
+                            totalQuantity: int.tryParse(totalQuantityController.text) ?? 1 ,
                             totalCost: totalCost,
                             costPerPis: costPerPis,
-                            costBreakdown: List.from(costElements),
-                        );
+                            costBreakdown: costElements.map((item){
+                              return CostElement(
+                                  name: item.name,
+                                  amount: item.amount,
+                              );
+                            }).toList(),
+                          );
 
+                         // await FirebaseFirestore.instance.collection('users').doc(user.uid).collection('productCosts').doc(productId).set(newSavedProduct.toMap());
 
-                        globalSavedProducts.add(newSavedProduct);
-                        Navigator.pop(context);
+                          await FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(user.uid)
+                              .set({
+                            'productCosts': FieldValue.arrayUnion([
+                              newSavedProduct.toMap(),
+                            ]),
+                          }, SetOptions(merge: true));
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text("Successfully saved cost for '${productNameController.text} !"),
+                          if(!mounted) return;
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("Successfully saved cost for '${newSavedProduct.productName}' !"),
                               backgroundColor: primaryColor,
-                          ),
-                        );
+                            ),
+                          );
+
+                          Navigator.pop(context);
+
+                        } catch (e) {
+                          if(!mounted) return;
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to save: $e'),
+                            backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        } finally {
+                          if(mounted){
+                            setState(() {
+                              isSaving = false;
+                            });
+                          }
+                        }
                       },
                       icon: const Icon(Icons.save, color: Colors.white),
-                      label: const Text(
-                        "Save",
+                      label:  Text(
+                        isSaving ? "Saving...": "Save",
                         style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                   ),
@@ -803,3 +1009,6 @@ class ProductDetailScreen extends StatelessWidget {
     );
   }
 }
+//globalSavedProducts
+//label
+//costPerPis: (map['costPerPis'] as num).toDouble(),

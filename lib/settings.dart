@@ -1,11 +1,57 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'app_settings.dart';
 
-class SettingsScreen extends StatelessWidget{
 
+class SettingsScreen extends StatefulWidget{
   const SettingsScreen({super.key});
 
+  @override
+  State<SettingsScreen> createState()=> SettingsScreenState();
+}
+
+class SettingsScreenState extends State<SettingsScreen>{
+
+  @override
+  void initState(){
+    super.initState();
+    loadingRegisteredGarmentsName();
+  }
+
   static const Color primaryGreen = Color(0xFF15966A);
+
+  Future<void> loadingRegisteredGarmentsName() async{
+    final user = FirebaseAuth.instance.currentUser;
+
+    if(user == null) return;
+
+    try{
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+
+      final data = doc.data();
+
+      final registeredName = (data?['garmentsName'] ?? data?['garmentName'] ?? data?['companyName'] ?? '')
+          .toString()
+          .trim();
+
+      if(registeredName.isNotEmpty){
+        AppSettings.garmentsName.value = registeredName;
+      }
+
+    } catch (e){
+      debugPrint('Failed to load garments name: $e');
+    }
+  }
+
+
+  Future<void> saveGarmentsNameToFirestore(String newName) async{
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if(uid == null) return;
+
+    await FirebaseFirestore.instance.collection('users').doc(uid).set({'garmentsName' : newName.trim()} , SetOptions(merge: true));
+  }
 
   @override
   Widget build(BuildContext context){
@@ -84,7 +130,10 @@ class SettingsScreen extends StatelessWidget{
                       context,
                       title: 'Garments Name',
                       initialValue: name,
-                      onSave: (v) => AppSettings.garmentsName.value == v,
+                      onSave: (v) {
+                        AppSettings.garmentsName.value = v;
+                        saveGarmentsNameToFirestore(v);
+                      },
                     ),
                   );
                 },
